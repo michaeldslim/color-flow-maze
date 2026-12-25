@@ -94,8 +94,9 @@ New seeds                 New seeds
 - [x] Dynamic round label via `getRoundLabel()`
 
 ### P1.4 Controls UX ✅
-- [x] Arrow D-pad (▲▼◀▶) replacing text labels
-- [x] Larger touch targets (min 48×48 on D-pad buttons)
+- [x] Arrow D-pad (▲▼◀▶) replacing text labels *(removed — swipe-only movement)*
+- [x] Larger touch targets (min 48×48 on toolbar buttons)
+- [x] Horizontal bottom toolbar (Undo · Reset · Next)
 - [x] `showUndo` prop — hides undo button entirely when false
 
 ### P1.5 Polish ✅
