@@ -105,7 +105,7 @@ New seeds                 New seeds
 - [x] `accessibilityLabel` on board cells and all buttons
 
 ### Deferred from Phase 1
-- Swipe-to-move on board → Phase 5 backlog
+- ~~Swipe-to-move on board~~ ✅ (board swipe + D-pad)
 
 ---
 
@@ -242,7 +242,7 @@ New seeds                 New seeds
 
 | Idea | Effort | Impact |
 |------|--------|--------|
-| Swipe-to-move on board | Medium | Mobile UX |
+| ~~Swipe-to-move on board~~ ✅ | Medium | Mobile UX |
 | Daily seed challenge (same layout for all players) | Medium | Retention |
 | Star rating (moves used vs par) | Low | Replay |
 | Per-round leaderboard (local) | Low | Motivation |
