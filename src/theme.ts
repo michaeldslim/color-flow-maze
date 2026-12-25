@@ -248,69 +248,39 @@ export const gameStyles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.4,
   },
-  dpad: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dpadRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  dpadSpacer: {
-    width: 40,
-  },
-  dpadButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
-    backgroundColor: colors.buttonBg,
-    borderWidth: 1,
-    borderColor: colors.buttonBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dpadArrow: {
-    color: colors.textPrimary,
-    fontSize: 17,
-    fontWeight: '800',
-    lineHeight: 20,
-  },
-  controlsSplit: {
-    marginTop: 16,
+  controlsToolbar: {
+    marginTop: 8,
     width: '100%',
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    alignItems: 'flex-end',
+    gap: 8,
     flexShrink: 0,
   },
-  actionColumn: {
-    flexShrink: 0,
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-  },
-  actionButton: {
-    alignSelf: 'flex-start',
-    minWidth: 142,
-    maxWidth: 172,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+  toolbarButton: {
+    flex: 1,
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
     borderRadius: 12,
     backgroundColor: colors.buttonBg,
     borderWidth: 1,
     borderColor: colors.buttonBorder,
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  actionButtonLast: {
-    marginBottom: 0,
-  },
-  dpadColumn: {
-    width: 128,
-    alignItems: 'center',
     justifyContent: 'center',
+  },
+  toolbarButtonFill: {
+    width: '100%',
+  },
+  toolbarButtonText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  toolbarResetWrap: {
+    flex: 1,
+    position: 'relative',
+    alignItems: 'stretch',
   },
   controlsRow: {
     marginTop: 24,
@@ -325,10 +295,6 @@ export const gameStyles = StyleSheet.create({
   },
   controlsButton: {
     marginHorizontal: 6,
-  },
-  resetButtonWrap: {
-    position: 'relative',
-    alignSelf: 'flex-start',
   },
   resetHintBubble: {
     position: 'absolute',
