@@ -101,8 +101,8 @@ export const gameStyles = StyleSheet.create({
     backgroundColor: colors.progressFill,
   },
   boardWrapper: {
-    marginTop: 14,
-    marginBottom: 16,
+    marginTop: 12,
+    marginBottom: 8,
     width: '100%',
     alignItems: 'center',
     position: 'relative',
@@ -111,9 +111,6 @@ export const gameStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   boardSlot: {
-    width: '100%',
-    maxWidth: 360,
-    aspectRatio: 1,
     position: 'relative',
     borderRadius: 14,
     overflow: 'hidden',

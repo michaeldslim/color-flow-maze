@@ -2,7 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import Fireworks from './Fireworks';
 import * as Haptics from 'expo-haptics';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useGame from './src/useGame';
 import { getRoundCompleteTitle } from './src/difficulty';
@@ -13,6 +13,7 @@ import {
   Easing,
   Platform,
   Text,
+  useWindowDimensions,
   View,
   StatusBar as RNStatusBar,
 } from 'react-native';
@@ -33,6 +34,14 @@ function AppContent() {
   const topPadding = Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 0) : 0);
   const SHIFT_UP = 15;
   const appliedTopPadding = Math.max(topPadding - SHIFT_UP, 0);
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+
+  const boardSize = useMemo(() => {
+    const maxByWidth = windowWidth - 32;
+    const reservedVertical = appliedTopPadding + bottomInset + 210;
+    const maxByHeight = windowHeight - reservedVertical;
+    return Math.max(248, Math.floor(Math.min(maxByWidth, maxByHeight, 440)));
+  }, [windowWidth, windowHeight, appliedTopPadding, bottomInset]);
 
   const { soundEnabled, toggleSound } = useSoundEnabled();
   const { moveLimitEnabled: moveLimitSettingEnabled, toggleMoveLimit } = useMoveLimitEnabled();
@@ -377,7 +386,7 @@ function AppContent() {
         />
 
         <View style={gameStyles.boardWrapper}>
-          <View style={gameStyles.boardSlot}>
+          <View style={[gameStyles.boardSlot, { width: boardSize, height: boardSize }]}>
             <Animated.View style={[gameStyles.boardFadeWrap, { opacity: boardFadeOpacity }]}>
               <Board
                 grid={grid}
