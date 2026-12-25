@@ -377,7 +377,7 @@ export function generateLevel(
     const corridor = iceStops
       ? getShortestPathCorridor(grid, start, goal, slideOptions)
       : null;
-    if (iceStops && corridor.size === 0) continue;
+    if (corridor !== null && corridor.size === 0) continue;
 
     placeIceOnGrid(grid, rng, iceProbability, corridor);
 
