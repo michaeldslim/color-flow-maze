@@ -406,8 +406,6 @@ function AppContent() {
         </View>
 
         <Controls
-          attemptMove={handleAttemptMove}
-          status={status}
           undo={undo}
           undoDisabled={(!isLost && status !== 'playing') || history.length === 0 || undosUsed >= undoLimit}
           undoCountRemaining={Math.max(0, undoLimit - undosUsed)}
