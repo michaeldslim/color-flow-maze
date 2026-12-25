@@ -33,7 +33,7 @@ const en = {
   },
   instructions: {
     round1: [
-      '- Press the arrow buttons (▲▼◀▶)',
+      '- Swipe on the board or press the arrow buttons (▲▼◀▶)',
       '- You slide until you hit a wall',
       '- You win only if you STOP on the orange tile',
       '- No time limit — learn at your own pace',
@@ -94,7 +94,7 @@ const en = {
     stageClear: 'Stage Clear!',
     outOfMoves: 'Out of moves — tap Try Again',
     timeUp: 'Time up — tap Try Again',
-    useDpad: 'Use the D-pad',
+    useDpad: 'Swipe the board or use the D-pad',
     tryAgain: 'Try Again',
     nextLevel: 'Next Level',
     levelBadge: 'Level {{n}}',
@@ -119,6 +119,7 @@ const en = {
     moveRight: 'Move right',
   },
   board: {
+    swipeHint: 'Swipe up, down, left, or right to move',
     playerAt: 'Player at row {{row}} column {{col}}',
     goalAt: 'Goal at row {{row}} column {{col}}',
     wallAt: 'Wall at row {{row}} column {{col}}',

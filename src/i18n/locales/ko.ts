@@ -33,7 +33,7 @@ const ko = {
   },
   instructions: {
     round1: [
-      '- 방향 버튼(▲▼◀▶)을 누르세요',
+      '- 보드를 스와이프하거나 방향 버튼(▲▼◀▶)을 누르세요',
       '- 벽에 부딪힐 때까지 미끄러집니다',
       '- 오렌지색 칸에 "멈춰야" 승리합니다',
       '- 제한 시간 없이 편하게 연습하세요',
@@ -94,7 +94,7 @@ const ko = {
     stageClear: '스테이지 클리어!',
     outOfMoves: '이동 횟수 초과 — 다시 시도',
     timeUp: '시간 초과 — 다시 시도',
-    useDpad: 'D-pad로 이동하세요',
+    useDpad: '보드를 스와이프하거나 D-pad로 이동하세요',
     tryAgain: '다시 시도',
     nextLevel: '다음 레벨',
     levelBadge: '레벨 {{n}}',
@@ -119,6 +119,7 @@ const ko = {
     moveRight: '오른쪽으로 이동',
   },
   board: {
+    swipeHint: '위·아래·좌·우로 스와이프해 이동하세요',
     playerAt: '플레이어 — {{row}}행 {{col}}열',
     goalAt: '목표 — {{row}}행 {{col}}열',
     wallAt: '벽 — {{row}}행 {{col}}열',
