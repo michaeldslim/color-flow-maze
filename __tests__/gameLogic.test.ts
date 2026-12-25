@@ -15,6 +15,7 @@ import {
   parseLevel,
   positionsEqual,
   slide,
+  swipeDirectionFromDelta,
 } from '../gameLogic';
 
 // ─── Simple 6×6 test grid ─────────────────────────────────────────────────────
@@ -25,6 +26,19 @@ import {
 //   #...G#
 //   ######
 const RAW = ['######', '#S...#', '#.##.#', '#....#', '#...G#', '######'];
+
+describe('swipeDirectionFromDelta', () => {
+  it('returns null when the gesture is too short', () => {
+    expect(swipeDirectionFromDelta(5, 5)).toBeNull();
+  });
+
+  it('picks the dominant axis', () => {
+    expect(swipeDirectionFromDelta(40, 10)).toBe('right');
+    expect(swipeDirectionFromDelta(-40, 8)).toBe('left');
+    expect(swipeDirectionFromDelta(6, -50)).toBe('up');
+    expect(swipeDirectionFromDelta(4, 36)).toBe('down');
+  });
+});
 
 describe('parseLevel', () => {
   it('builds the correct grid size', () => {

@@ -389,6 +389,8 @@ function AppContent() {
                 goalPulse={goalPulse}
                 boardShakeX={boardShakeX}
                 winFlashOpacity={winFlashOpacity}
+                onSwipeMove={handleAttemptMove}
+                swipeEnabled={status === 'playing'}
               />
             </Animated.View>
           </View>

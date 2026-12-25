@@ -1,7 +1,7 @@
-import React from 'react';
-import { Animated, Text, View } from 'react-native';
+import React, { useMemo, useRef } from 'react';
+import { Animated, PanResponder, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { TCell, TPosition } from '../../gameLogic';
+import { swipeDirectionFromDelta, type TCell, type TDirection, type TPosition } from '../../gameLogic';
 import { gameStyles } from '../theme';
 
 type Props = {
@@ -14,6 +14,8 @@ type Props = {
   goalPulse: Animated.Value;
   boardShakeX: Animated.Value;
   winFlashOpacity: Animated.Value;
+  onSwipeMove?: (direction: TDirection) => void;
+  swipeEnabled?: boolean;
 };
 
 const Board: React.FC<Props> = ({
@@ -26,8 +28,30 @@ const Board: React.FC<Props> = ({
   goalPulse,
   boardShakeX,
   winFlashOpacity,
+  onSwipeMove,
+  swipeEnabled = false,
 }) => {
   const { t } = useTranslation();
+  const onSwipeMoveRef = useRef(onSwipeMove);
+  onSwipeMoveRef.current = onSwipeMove;
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_, gestureState) => {
+          if (!swipeEnabled) return false;
+          const { dx, dy } = gestureState;
+          return Math.abs(dx) > 10 || Math.abs(dy) > 10;
+        },
+        onPanResponderRelease: (_, gestureState) => {
+          const direction = swipeDirectionFromDelta(gestureState.dx, gestureState.dy);
+          if (direction) onSwipeMoveRef.current?.(direction);
+        },
+        onPanResponderTerminationRequest: () => true,
+      }),
+    [swipeEnabled],
+  );
 
   const requiredKeys = new Set((requiredCells ?? []).map((pos) => `${pos.row},${pos.col}`));
 
@@ -51,7 +75,11 @@ const Board: React.FC<Props> = ({
   };
 
   return (
-    <Animated.View style={[gameStyles.board, { transform: [{ translateX: boardShakeX }] }]}>
+    <Animated.View
+      style={[gameStyles.board, { transform: [{ translateX: boardShakeX }] }]}
+      {...(swipeEnabled && onSwipeMove ? panResponder.panHandlers : undefined)}
+      accessibilityHint={swipeEnabled ? t('board.swipeHint') : undefined}
+    >
       <Animated.View pointerEvents="none" style={[gameStyles.winFlashOverlay, { opacity: winFlashOpacity }]} />
       {grid.map((row, r) => (
         <View key={`r-${r}`} style={gameStyles.boardRow}>

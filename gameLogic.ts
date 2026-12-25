@@ -114,6 +114,19 @@ export function directionVector(direction: TDirection): { dr: number; dc: number
   }
 }
 
+/** Minimum swipe distance (px) used by the board gesture handler. */
+export const SWIPE_MIN_DISTANCE_PX = 24;
+
+export function swipeDirectionFromDelta(dx: number, dy: number, minDistance = SWIPE_MIN_DISTANCE_PX): TDirection | null {
+  const adx = Math.abs(dx);
+  const ady = Math.abs(dy);
+  if (adx < minDistance && ady < minDistance) return null;
+  if (adx >= ady) {
+    return dx > 0 ? 'right' : 'left';
+  }
+  return dy > 0 ? 'down' : 'up';
+}
+
 export function positionsEqual(a: TPosition, b: TPosition): boolean {
   return a.row === b.row && a.col === b.col;
 }
