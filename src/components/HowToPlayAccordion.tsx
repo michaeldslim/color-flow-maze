@@ -49,7 +49,7 @@ type Props = {
 
 export default function HowToPlayAccordion({ gameMode, roundNumber }: Props) {
   const { t } = useTranslation();
-  const [rulesOpen, setRulesOpen] = useState(true);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
 
   const instructionItems =
