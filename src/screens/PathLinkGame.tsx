@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MainMenuLink from '../components/MainMenuLink';
@@ -60,8 +60,43 @@ export default function PathLinkGame({
   onStopDemo,
 }: Props) {
   const { t } = useTranslation();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const won = status === 'won' && !demoActive && !demoEnded;
   const nextDisabled = !won || levelNumber >= maxLevel || demoActive || demoEnded;
+  const pathLinkTopPadding = Math.max(appliedTopPadding - 12, 0);
+
+  const [chromeHeights, setChromeHeights] = useState({ hud: 248, bottom: 196 });
+
+  const fittedBoardSize = useMemo(() => {
+    const maxByWidth = windowWidth - 32;
+    const verticalBudget =
+      windowHeight -
+      pathLinkTopPadding -
+      bottomInset -
+      chromeHeights.hud -
+      chromeHeights.bottom -
+      28;
+    const maxByHeight = Math.floor(verticalBudget);
+    return Math.max(200, Math.min(boardSize, maxByWidth, maxByHeight, 440));
+  }, [
+    boardSize,
+    windowWidth,
+    windowHeight,
+    pathLinkTopPadding,
+    bottomInset,
+    chromeHeights.hud,
+    chromeHeights.bottom,
+  ]);
+
+  const onHudLayout = (event: LayoutChangeEvent) => {
+    const next = Math.ceil(event.nativeEvent.layout.height);
+    setChromeHeights((prev) => (prev.hud === next ? prev : { ...prev, hud: next }));
+  };
+
+  const onBottomChromeLayout = (event: LayoutChangeEvent) => {
+    const next = Math.ceil(event.nativeEvent.layout.height);
+    setChromeHeights((prev) => (prev.bottom === next ? prev : { ...prev, bottom: next }));
+  };
 
   const subtitle = useMemo(() => {
     if (demoEnded) {
@@ -96,29 +131,40 @@ export default function PathLinkGame({
   const fillRatio = playableTotal > 0 ? path.length / playableTotal : 0;
 
   return (
-    <SafeAreaView style={[gameStyles.safeArea, { paddingTop: appliedTopPadding, paddingBottom: bottomInset }]}>
-      <View style={gameStyles.container}>
-        <View style={gameStyles.hudContainer}>
-          <View style={gameStyles.hudHeaderRow}>
-            <View style={gameStyles.hudHeaderSide} />
-            <View style={gameStyles.hudHeaderCenter}>
-              <Text style={gameStyles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                {t('pathLink.title')}
-              </Text>
-            </View>
-            <View style={gameStyles.hudHeaderSide} />
-          </View>
+    <SafeAreaView
+      style={[gameStyles.safeArea, { paddingTop: pathLinkTopPadding, paddingBottom: bottomInset }]}
+    >
+      <View style={gameStyles.gamePlayContainer}>
+        <View style={gameStyles.gameHudContainer} onLayout={onHudLayout}>
+          <Text style={gameStyles.gameHudTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {t('pathLink.title')}
+          </Text>
           <Text
             style={[
-              gameStyles.subtitle,
+              gameStyles.gameHudSubtitle,
               won && gameStyles.pathLinkSubtitleWin,
               (demoActive || demoEnded) && gameStyles.pathLinkSubtitleDemo,
             ]}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
           >
             {subtitle}
           </Text>
+
+          <View style={gameStyles.gameLevelBlock}>
+            <View style={gameStyles.gameLevelRow}>
+              <Text style={gameStyles.gameHudStatCompact}>
+                {t('hud.level', { current: levelNumber, max: maxLevel })}
+              </Text>
+            </View>
+            <View style={gameStyles.gameLevelProgressTrack}>
+              <View style={[gameStyles.progressFill, { width: `${(levelNumber / maxLevel) * 100}%` }]} />
+            </View>
+          </View>
+
           {demoActive ? (
-            <Text style={gameStyles.hudText}>{t('pathLink.demoHintRelax')}</Text>
+            <Text style={[gameStyles.gameHudSubtitle, { marginTop: 4 }]}>{t('pathLink.demoHintRelax')}</Text>
           ) : null}
           {showFillUi && !won ? (
             <>
@@ -210,21 +256,13 @@ export default function PathLinkGame({
               </View>
             </View>
           ) : null}
-          <View style={gameStyles.pathLinkHudRow}>
-            <Text style={gameStyles.hudText}>
-              {t('hud.level', { current: levelNumber, max: maxLevel })}
-            </Text>
-          </View>
-          <View style={gameStyles.progressTrack}>
-            <View style={[gameStyles.progressFill, { width: `${(levelNumber / maxLevel) * 100}%` }]} />
-          </View>
         </View>
 
-        <View style={gameStyles.pathLinkBoardWrapper}>
+        <View style={gameStyles.gameBoardWrapper}>
           <PathLinkBoard
             level={level}
             path={path}
-            boardSize={boardSize}
+            boardSize={fittedBoardSize}
             onExtend={onExtend}
             enabled={status === 'playing' && !demoActive}
             upcomingCell={demoActive ? demoUpcoming : null}
@@ -232,7 +270,7 @@ export default function PathLinkGame({
           />
         </View>
 
-        <View style={gameStyles.gameBottomChrome}>
+        <View style={gameStyles.gameBottomChrome} onLayout={onBottomChromeLayout}>
           {(showWatchDemo || demoActive) ? (
             <View style={gameStyles.pathLinkDemoBar}>
               <Pressable

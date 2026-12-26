@@ -457,9 +457,11 @@ function AppContent() {
     );
   }
 
+  const mazeTopPadding = Math.max(appliedTopPadding - 12, 0);
+
   return (
-    <SafeAreaView style={[gameStyles.safeArea, { paddingTop: appliedTopPadding, paddingBottom: bottomInset }]}>
-      <View style={gameStyles.container}>
+    <SafeAreaView style={[gameStyles.safeArea, { paddingTop: mazeTopPadding, paddingBottom: bottomInset }]}>
+      <View style={gameStyles.gamePlayContainer}>
         <HUD
           title={t('settings.gameModeMaze')}
           subtitle={headerText}
@@ -475,7 +477,7 @@ function AppContent() {
           timerPulse={timerPulse}
         />
 
-        <View style={gameStyles.boardWrapper}>
+        <View style={gameStyles.gameBoardWrapper}>
           <View style={[gameStyles.boardSlot, { width: boardSize, height: boardSize }]}>
             <Animated.View style={[gameStyles.boardFadeWrap, { opacity: boardFadeOpacity }]}>
               <Board
