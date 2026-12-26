@@ -6,6 +6,10 @@
   }
   ,
   "include": [
+    "App.tsx",
+    "Fireworks.tsx",
+    "gameLogic.ts",
+    "pathLinkLogic.ts",
     "src",
     "__tests__"
   ]
