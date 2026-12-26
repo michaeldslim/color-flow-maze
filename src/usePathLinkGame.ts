@@ -16,7 +16,7 @@ import {
   type TPathLinkLevel,
 } from '../pathLinkLogic';
 import {
-  bakePathLinkRunInto,
+  bakePathLinkLevels,
   buildPathLinkLevel,
   initialPathLinkRunCache,
   type TPathLinkRunCache,
@@ -122,23 +122,39 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const level = cachedLevel ?? levelDisplayRef.current;
   const isLevelResolving = useRandomLayouts && levelNumber > 2 && !cachedLevel;
 
+  const throughLevel = Math.min(PATH_LINK_LEVEL_COUNT, levelNumber + 1);
+
   useEffect(() => {
     if (!isLoaded) return;
     const generation = (bakeGenerationRef.current += 1);
+    let cancelled = false;
 
     void (async () => {
-      const working = new Map(runCacheRef.current);
-      await bakePathLinkRunInto(
-        working,
-        levelSeeds,
-        useRandomLayouts,
-        levelNumber,
-        () => bakeGenerationRef.current !== generation,
-      );
-      if (bakeGenerationRef.current !== generation) return;
-      setRunCache(new Map(working));
+      while (!cancelled && bakeGenerationRef.current === generation) {
+        const working = new Map(runCacheRef.current);
+        const more = await bakePathLinkLevels(
+          working,
+          levelSeeds,
+          useRandomLayouts,
+          levelNumber,
+          throughLevel,
+          1,
+          () => cancelled || bakeGenerationRef.current !== generation,
+        );
+        if (cancelled || bakeGenerationRef.current !== generation) return;
+        runCacheRef.current = working;
+        setRunCache(new Map(working));
+        if (!more) break;
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 100);
+        });
+      }
     })();
-  }, [isLoaded, levelSeeds, useRandomLayouts, levelNumber]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, levelSeeds, useRandomLayouts, levelNumber, throughLevel]);
 
   const watchDemoOn =
     demoVisibility?.watchDemoSettingLoaded === true &&

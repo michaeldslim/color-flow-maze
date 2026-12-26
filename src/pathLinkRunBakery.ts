@@ -7,13 +7,21 @@ import {
 
 export type TPathLinkRunCache = Map<number, TPathLinkLevel>;
 
+const BAKE_IDLE_MS = 120;
+
 function yieldToUi(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
 }
 
-/** Build order: current stage first, then forward, then fill the rest. */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+/** Build order: current stage first, then forward, then backward. */
 export function pathLinkBakeOrder(priorityLevel: number): number[] {
   const order: number[] = [];
   const seen = new Set<number>();
@@ -50,10 +58,45 @@ export function initialPathLinkRunCache(
   return cache;
 }
 
+function hasMissingThrough(cache: TPathLinkRunCache, throughLevel: number): boolean {
+  for (let n = 1; n <= throughLevel; n += 1) {
+    if (!cache.has(n)) return true;
+  }
+  return false;
+}
+
 /**
- * Fill `cache` for one run. Yields to the JS event loop between levels so gameplay stays responsive.
- * Stops when `isCancelled()` returns true.
+ * Bake at most `maxNew` missing stages up to `throughLevel`, honoring `priorityLevel` order.
+ * Returns true if more stages in that range are still missing.
  */
+export async function bakePathLinkLevels(
+  cache: TPathLinkRunCache,
+  levelSeeds: number[],
+  useRandomLayouts: boolean,
+  priorityLevel: number,
+  throughLevel: number,
+  maxNew: number,
+  isCancelled: () => boolean,
+): Promise<boolean> {
+  const cap = Math.min(PATH_LINK_LEVEL_COUNT, Math.max(1, throughLevel));
+  const order = pathLinkBakeOrder(priorityLevel).filter((n) => n <= cap);
+  let added = 0;
+
+  for (const n of order) {
+    if (isCancelled()) return false;
+    if (cache.has(n)) continue;
+    cache.set(n, buildPathLinkLevel(n, levelSeeds, useRandomLayouts));
+    added += 1;
+    await yieldToUi();
+    if (added >= maxNew) {
+      return hasMissingThrough(cache, cap);
+    }
+  }
+
+  return hasMissingThrough(cache, cap);
+}
+
+/** Slow background fill for stages above the playable window (one stage per idle slice). */
 export async function bakePathLinkRunInto(
   cache: TPathLinkRunCache,
   levelSeeds: number[],
@@ -61,11 +104,11 @@ export async function bakePathLinkRunInto(
   priorityLevel: number,
   isCancelled: () => boolean,
 ): Promise<void> {
-  const order = pathLinkBakeOrder(priorityLevel);
-  for (const n of order) {
+  const startFrom = Math.min(PATH_LINK_LEVEL_COUNT, priorityLevel + 2);
+  for (let n = startFrom; n <= PATH_LINK_LEVEL_COUNT; n += 1) {
     if (isCancelled()) return;
     if (cache.has(n)) continue;
     cache.set(n, buildPathLinkLevel(n, levelSeeds, useRandomLayouts));
-    await yieldToUi();
+    await sleep(BAKE_IDLE_MS);
   }
 }

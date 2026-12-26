@@ -1,6 +1,6 @@
 import { expandRunLayoutSeeds, PATH_LINK_LEVEL_COUNT } from '../pathLinkLogic';
 import {
-  bakePathLinkRunInto,
+  bakePathLinkLevels,
   initialPathLinkRunCache,
   pathLinkBakeOrder,
 } from '../src/pathLinkRunBakery';
@@ -19,11 +19,11 @@ describe('pathLinkRunBakery', () => {
     expect(pathLinkBakeOrder(8)).toContain(7);
   });
 
-  it('bakes ahead of the current stage first', async () => {
+  it('bakes only through the requested window', async () => {
     const seeds = expandRunLayoutSeeds(0x12345);
     const cache = initialPathLinkRunCache(seeds, true);
-    await bakePathLinkRunInto(cache, seeds, true, 8, () => cache.size >= 6);
-    expect(cache.has(8)).toBe(true);
-    expect(cache.has(9)).toBe(true);
-  }, 30_000);
+    await bakePathLinkLevels(cache, seeds, true, 1, 3, 1, () => false);
+    expect(cache.has(3)).toBe(true);
+    expect(cache.has(4)).toBe(false);
+  });
 });
