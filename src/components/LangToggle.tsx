@@ -8,9 +8,10 @@ type Props = {
   style?: object;
   compact?: boolean;
   horizontal?: boolean;
+  large?: boolean;
 };
 
-export default function LangToggle({ style, compact = false, horizontal = false }: Props) {
+export default function LangToggle({ style, compact = false, horizontal = false, large = false }: Props) {
   const { i18n, t } = useTranslation();
   const current = (i18n.language === 'en' ? 'en' : 'ko') as TAppLanguage;
 
@@ -20,7 +21,14 @@ export default function LangToggle({ style, compact = false, horizontal = false 
   };
 
   return (
-    <View style={[introStyles.langToggleWrap, horizontal && introStyles.langToggleWrapHorizontal, style]}>
+    <View
+      style={[
+        introStyles.langToggleWrap,
+        (horizontal || large) && introStyles.langToggleWrapHorizontal,
+        large && introStyles.langToggleWrapLarge,
+        style,
+      ]}
+    >
       {SUPPORTED_LANGUAGES.map((code) => (
         <Pressable
           key={code}
@@ -29,13 +37,20 @@ export default function LangToggle({ style, compact = false, horizontal = false 
           accessibilityLabel={t(`lang.${code}`)}
           style={({ pressed }) => [
             introStyles.langChip,
-            compact && introStyles.langChipCompact,
+            compact && !large && introStyles.langChipCompact,
+            large && introStyles.langChipLarge,
             current === code ? introStyles.langChipActive : introStyles.langChipInactive,
             pressed && introStyles.buttonPressed,
           ]}
         >
-          <Text style={[introStyles.langChipText, current === code && introStyles.langChipTextActive]}>
-            {code.toUpperCase()}
+          <Text
+            style={[
+              introStyles.langChipText,
+              large && introStyles.langChipTextLarge,
+              current === code && introStyles.langChipTextActive,
+            ]}
+          >
+            {large ? t(`lang.${code}`) : code.toUpperCase()}
           </Text>
         </Pressable>
       ))}
