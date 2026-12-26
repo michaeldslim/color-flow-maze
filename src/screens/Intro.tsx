@@ -1,14 +1,14 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ScrollView, View, Text, Pressable, Platform } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar as RNStatusBar } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getInstructionItems, getLegendForRound } from '../gameInstructions';
-import { getRoundLabel } from '../difficulty';
+import { getInstructionItems } from '../gameInstructions';
 import { APP_VERSION } from '../constants';
 import LangToggle from '../components/LangToggle';
 import { introStyles } from '../theme';
+import type { TGameMode } from '../settings';
 
 type Props = {
   hasResumeProgress: boolean;
@@ -22,6 +22,10 @@ type Props = {
   moveLimitEnabled: boolean;
   onToggleMoveLimit: () => void;
   showMoveLimitToggle: boolean;
+  gameMode: TGameMode;
+  onSelectGameMode: (mode: TGameMode) => void;
+  pathLinkWatchDemoEnabled: boolean;
+  onTogglePathLinkWatchDemo: () => void;
 };
 
 export default function Intro({
@@ -36,15 +40,23 @@ export default function Intro({
   moveLimitEnabled,
   onToggleMoveLimit,
   showMoveLimitToggle,
+  gameMode,
+  onSelectGameMode,
+  pathLinkWatchDemoEnabled,
+  onTogglePathLinkWatchDemo,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const topPadding = Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 0) : 0);
   const SHIFT_UP = 15;
   const appliedTopPadding = Math.max(topPadding - SHIFT_UP, 0);
-  const instructionItems = getInstructionItems(roundNumber);
-  const legendItems = getLegendForRound(roundNumber);
-
+  const instructionItems = useMemo(() => {
+    if (gameMode === 'pathLink') {
+      const items = t('pathLink.instructions', { returnObjects: true });
+      return Array.isArray(items) ? (items as string[]) : [];
+    }
+    return getInstructionItems(roundNumber);
+  }, [gameMode, roundNumber, t, i18n.language]);
   return (
     <SafeAreaView style={[introStyles.safeArea, { paddingTop: appliedTopPadding }]}>
       <View style={introStyles.introHeader}>
@@ -55,10 +67,7 @@ export default function Intro({
               {t('app.title')}
             </Text>
             <Text style={introStyles.subtitle} numberOfLines={1}>
-              {t('app.subtitle')}
-            </Text>
-            <Text style={introStyles.roundLabel} numberOfLines={1}>
-              {getRoundLabel(roundNumber)}
+              {gameMode === 'pathLink' ? t('pathLink.title') : t('app.subtitle')}
             </Text>
           </View>
           <View style={introStyles.introHeaderSide}>
@@ -74,20 +83,6 @@ export default function Intro({
         showsVerticalScrollIndicator={false}
       >
         <View style={introStyles.introCard}>
-          <Text style={introStyles.introSectionTitle}>{t('intro.legendTitle')}</Text>
-          <View style={introStyles.legendGrid}>
-            {legendItems.map((item) => (
-              <View key={item.label} style={introStyles.legendRow}>
-                <View style={[introStyles.legendSwatch, { backgroundColor: item.color }]} />
-                <Text style={introStyles.legendLabel} numberOfLines={2}>
-                  {item.label}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        <View style={[introStyles.introCard, { marginTop: 8 }]}>
           <Text style={introStyles.introSectionTitle}>{t('intro.howToPlay')}</Text>
           {instructionItems.map((item, index) => (
             <Text key={index} style={introStyles.introText}>
@@ -98,6 +93,50 @@ export default function Intro({
 
         <View style={introStyles.settingsCard}>
           <View style={introStyles.settingsRow}>
+            <Text style={introStyles.settingsLabel}>{t('intro.gameModeLabel')}</Text>
+            <View style={introStyles.gameModeRow}>
+              <Pressable
+                onPress={() => onSelectGameMode('maze')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: gameMode === 'maze' }}
+                style={({ pressed }) => [
+                  introStyles.gameModeOption,
+                  gameMode === 'maze' ? introStyles.gameModeOptionOn : introStyles.gameModeOptionOff,
+                  pressed && introStyles.buttonPressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    introStyles.gameModeOptionText,
+                    gameMode === 'maze' && introStyles.gameModeOptionTextOn,
+                  ]}
+                >
+                  {t('intro.gameModeMaze')}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => onSelectGameMode('pathLink')}
+                accessibilityRole="button"
+                accessibilityState={{ selected: gameMode === 'pathLink' }}
+                style={({ pressed }) => [
+                  introStyles.gameModeOption,
+                  gameMode === 'pathLink' ? introStyles.gameModeOptionOn : introStyles.gameModeOptionOff,
+                  pressed && introStyles.buttonPressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    introStyles.gameModeOptionText,
+                    gameMode === 'pathLink' && introStyles.gameModeOptionTextOn,
+                  ]}
+                >
+                  {t('intro.gameModePathLink')}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={[introStyles.settingsRow, introStyles.settingsRowBorder]}>
             <Text style={introStyles.settingsLabel}>{t('intro.soundLabel')}</Text>
             <Pressable
               onPress={onToggleSound}
@@ -110,18 +149,41 @@ export default function Intro({
                 pressed && introStyles.buttonPressed,
               ]}
             >
-              <Text
-                style={[
-                  introStyles.settingsToggleText,
-                  soundEnabled && introStyles.settingsToggleTextOn,
-                ]}
-              >
+              <Text style={[introStyles.settingsToggleText, soundEnabled && introStyles.settingsToggleTextOn]}>
                 {soundEnabled ? t('intro.soundOn') : t('intro.soundOff')}
               </Text>
             </Pressable>
           </View>
 
-          {showMoveLimitToggle ? (
+          {gameMode === 'pathLink' ? (
+            <View style={[introStyles.settingsRow, introStyles.settingsRowBorder]}>
+              <Text style={introStyles.settingsLabel}>{t('pathLink.watchDemoSetting.label')}</Text>
+              <Pressable
+                onPress={onTogglePathLinkWatchDemo}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: pathLinkWatchDemoEnabled }}
+                accessibilityLabel={`${t('pathLink.watchDemoSetting.label')}, ${pathLinkWatchDemoEnabled ? t('pathLink.watchDemoSetting.on') : t('pathLink.watchDemoSetting.off')}`}
+                style={({ pressed }) => [
+                  introStyles.settingsToggle,
+                  pathLinkWatchDemoEnabled ? introStyles.settingsToggleOn : introStyles.settingsToggleOff,
+                  pressed && introStyles.buttonPressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    introStyles.settingsToggleText,
+                    pathLinkWatchDemoEnabled && introStyles.settingsToggleTextOn,
+                  ]}
+                >
+                  {pathLinkWatchDemoEnabled
+                    ? t('pathLink.watchDemoSetting.on')
+                    : t('pathLink.watchDemoSetting.off')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          {showMoveLimitToggle && gameMode === 'maze' ? (
             <View style={[introStyles.settingsRow, introStyles.settingsRowBorder]}>
               <Text style={introStyles.settingsLabel}>{t('intro.moveLimitLabel')}</Text>
               <Pressable
@@ -136,10 +198,7 @@ export default function Intro({
                 ]}
               >
                 <Text
-                  style={[
-                    introStyles.settingsToggleText,
-                    moveLimitEnabled && introStyles.settingsToggleTextOn,
-                  ]}
+                  style={[introStyles.settingsToggleText, moveLimitEnabled && introStyles.settingsToggleTextOn]}
                 >
                   {moveLimitEnabled ? t('intro.moveLimitOn') : t('intro.moveLimitOff')}
                 </Text>
@@ -147,10 +206,6 @@ export default function Intro({
             </View>
           ) : null}
         </View>
-
-        <Text style={introStyles.introVersion} accessibilityLabel={`Version ${APP_VERSION}`}>
-          v{APP_VERSION}
-        </Text>
 
         <StatusBar style="light" />
       </ScrollView>
@@ -179,6 +234,10 @@ export default function Intro({
         >
           <Text style={introStyles.buttonText}>{t('intro.newGame')}</Text>
         </Pressable>
+
+        <Text style={introStyles.introVersion} accessibilityLabel={`Version ${APP_VERSION}`}>
+          v{APP_VERSION}
+        </Text>
       </View>
     </SafeAreaView>
   );
