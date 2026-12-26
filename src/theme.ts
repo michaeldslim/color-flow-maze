@@ -244,17 +244,17 @@ export const gameStyles = StyleSheet.create({
   },
   pathLinkBoardWrapper: {
     marginTop: 12,
-    marginBottom: 4,
+    marginBottom: 8,
     width: '100%',
     alignItems: 'center',
+    position: 'relative',
     flexGrow: 1,
     flexShrink: 1,
-    minHeight: 0,
     justifyContent: 'center',
   },
-  pathLinkBottomChrome: {
+  gameBottomChrome: {
     width: '100%',
-    marginTop: 14,
+    marginTop: 26,
     gap: 8,
     flexShrink: 0,
   },

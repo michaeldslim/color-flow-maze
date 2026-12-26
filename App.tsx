@@ -46,14 +46,6 @@ function AppContent() {
     return Math.max(248, Math.floor(Math.min(maxByWidth, maxByHeight, 440)));
   }, [windowWidth, windowHeight, appliedTopPadding, bottomInset]);
 
-  const pathLinkBoardSize = useMemo(() => {
-    const maxByWidth = windowWidth - 32;
-    /** Extra chrome: taller HUD, watch-demo bar, toolbar, main menu */
-    const reservedVertical = appliedTopPadding + bottomInset + 300;
-    const maxByHeight = windowHeight - reservedVertical;
-    return Math.max(228, Math.floor(Math.min(maxByWidth, maxByHeight, 440)));
-  }, [windowWidth, windowHeight, appliedTopPadding, bottomInset]);
-
   const { soundEnabled, toggleSound } = useSoundEnabled();
   const { moveLimitEnabled: moveLimitSettingEnabled, toggleMoveLimit } = useMoveLimitEnabled();
   const { gameMode, setGameMode, isLoaded: isGameModeLoaded } = useGameMode();
@@ -442,7 +434,7 @@ function AppContent() {
       <PathLinkGame
         appliedTopPadding={appliedTopPadding}
         bottomInset={bottomInset}
-        boardSize={pathLinkBoardSize}
+        boardSize={boardSize}
         level={pathLink.level}
         levelNumber={pathLink.levelNumber}
         maxLevel={pathLink.maxLevel}
@@ -503,20 +495,22 @@ function AppContent() {
           </View>
         </View>
 
-        <Controls
-          undo={undo}
-          undoDisabled={(!isLost && status !== 'playing') || history.length === 0 || undosUsed >= undoLimit}
-          undoCountRemaining={Math.max(0, undoLimit - undosUsed)}
-          showUndo={showUndo}
-          handleResetPress={handleResetPress}
-          handleResetLongPress={handleResetLongPress}
-          showResetHintInline={showResetHintInline}
-          onNextLevel={handleNextAction}
-          nextDisabled={nextDisabled}
-          nextLabel={nextLabel}
-          nextHighlighted={isLost}
-          onOpenMainMenu={openMainMenu}
-        />
+        <View style={gameStyles.gameBottomChrome}>
+          <Controls
+            undo={undo}
+            undoDisabled={(!isLost && status !== 'playing') || history.length === 0 || undosUsed >= undoLimit}
+            undoCountRemaining={Math.max(0, undoLimit - undosUsed)}
+            showUndo={showUndo}
+            handleResetPress={handleResetPress}
+            handleResetLongPress={handleResetLongPress}
+            showResetHintInline={showResetHintInline}
+            onNextLevel={handleNextAction}
+            nextDisabled={nextDisabled}
+            nextLabel={nextLabel}
+            nextHighlighted={isLost}
+            onOpenMainMenu={openMainMenu}
+          />
+        </View>
 
         <StatusBar style="light" />
         <Fireworks visible={showFireworks} />

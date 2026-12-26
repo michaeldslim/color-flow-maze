@@ -232,7 +232,7 @@ export default function PathLinkGame({
           />
         </View>
 
-        <View style={gameStyles.pathLinkBottomChrome}>
+        <View style={gameStyles.gameBottomChrome}>
           {(showWatchDemo || demoActive) ? (
             <View style={gameStyles.pathLinkDemoBar}>
               <Pressable
