@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import MainMenuLink from './MainMenuLink';
 import { gameStyles } from '../theme';
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   nextDisabled: boolean;
   nextLabel: string;
   nextHighlighted?: boolean;
+  onOpenMainMenu?: () => void;
 };
 
 const Controls: React.FC<Props> = ({
@@ -29,10 +31,12 @@ const Controls: React.FC<Props> = ({
   nextDisabled,
   nextLabel,
   nextHighlighted = false,
+  onOpenMainMenu,
 }) => {
   const { t } = useTranslation();
 
   return (
+    <>
     <View style={gameStyles.controlsToolbar}>
       {showUndo ? (
         <Pressable
@@ -94,6 +98,8 @@ const Controls: React.FC<Props> = ({
         </Text>
       </Pressable>
     </View>
+    {onOpenMainMenu ? <MainMenuLink onPress={onOpenMainMenu} /> : null}
+    </>
   );
 };
 

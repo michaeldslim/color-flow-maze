@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import MainMenuLink from '../components/MainMenuLink';
 import PathLinkBoard from '../components/PathLinkBoard';
 import { colors, gameStyles } from '../theme';
 import {
@@ -105,16 +106,7 @@ export default function PathLinkGame({
                 {t('pathLink.title')}
               </Text>
             </View>
-            <View style={gameStyles.hudHeaderSide}>
-              <Pressable
-                onPress={onBackToIntro}
-                accessibilityRole="button"
-                accessibilityLabel={t('game.mainMenu')}
-                hitSlop={8}
-              >
-                <Text style={gameStyles.pathLinkMenuLink}>{t('game.mainMenu')}</Text>
-              </Pressable>
-            </View>
+            <View style={gameStyles.hudHeaderSide} />
           </View>
           <Text
             style={[
@@ -292,6 +284,8 @@ export default function PathLinkGame({
             </Text>
           </Pressable>
         </View>
+
+        <MainMenuLink onPress={onBackToIntro} />
       </View>
     </SafeAreaView>
   );

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { gameStyles } from '../theme';
 
@@ -16,7 +16,6 @@ type Props = {
   isTimerWarning: boolean;
   isTimerCritical: boolean;
   timerPulse: Animated.Value;
-  onOpenMainMenu?: () => void;
 };
 
 const HUD: React.FC<Props> = ({
@@ -32,7 +31,6 @@ const HUD: React.FC<Props> = ({
   isTimerWarning,
   isTimerCritical,
   timerPulse,
-  onOpenMainMenu,
 }) => {
   const { t } = useTranslation();
   const movesRemaining = Math.max(0, moveLimit - movesUsed);
@@ -71,18 +69,7 @@ const HUD: React.FC<Props> = ({
             {title}
           </Text>
         </View>
-        <View style={gameStyles.hudHeaderSide}>
-          {onOpenMainMenu ? (
-            <Pressable
-              onPress={onOpenMainMenu}
-              accessibilityRole="button"
-              accessibilityLabel={t('game.mainMenu')}
-              hitSlop={8}
-            >
-              <Text style={gameStyles.pathLinkMenuLink}>{t('game.mainMenu')}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        <View style={gameStyles.hudHeaderSide} />
       </View>
       <Text style={gameStyles.subtitle}>{subtitle}</Text>
 
