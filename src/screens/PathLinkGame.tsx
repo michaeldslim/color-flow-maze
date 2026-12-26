@@ -132,7 +132,8 @@ export default function PathLinkGame({
 
   return (
     <SafeAreaView
-      style={[gameStyles.safeArea, { paddingTop: pathLinkTopPadding, paddingBottom: bottomInset }]}
+      edges={['top', 'left', 'right', 'bottom']}
+      style={[gameStyles.safeArea, { paddingTop: pathLinkTopPadding }]}
     >
       <View style={gameStyles.gamePlayContainer}>
         <View style={gameStyles.gameHudContainer} onLayout={onHudLayout}>

@@ -33,7 +33,9 @@ import { LEVEL_CLEAR_ADVANCE_MS } from './src/constants';
 function AppContent() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 12) + 12;
+  const introBottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 12) + 12;
+  /** System bottom inset only (board layout math; screen uses SafeAreaView bottom edge). */
+  const gameBottomInset = insets.bottom;
   const topPadding = Math.max(insets.top, Platform.OS === 'android' ? (RNStatusBar.currentHeight ?? 0) : 0);
   const SHIFT_UP = 15;
   const appliedTopPadding = Math.max(topPadding - SHIFT_UP, 0);
@@ -41,10 +43,10 @@ function AppContent() {
 
   const boardSize = useMemo(() => {
     const maxByWidth = windowWidth - 32;
-    const reservedVertical = appliedTopPadding + bottomInset + 210;
+    const reservedVertical = appliedTopPadding + gameBottomInset + 210;
     const maxByHeight = windowHeight - reservedVertical;
     return Math.max(248, Math.floor(Math.min(maxByWidth, maxByHeight, 440)));
-  }, [windowWidth, windowHeight, appliedTopPadding, bottomInset]);
+  }, [windowWidth, windowHeight, appliedTopPadding, gameBottomInset]);
 
   const { soundEnabled, toggleSound } = useSoundEnabled();
   const { moveLimitEnabled: moveLimitSettingEnabled, toggleMoveLimit } = useMoveLimitEnabled();
@@ -421,7 +423,7 @@ function AppContent() {
         levelNumber={introLevelNumber}
         continueGame={onIntroContinue}
         startNewGame={onIntroNewGame}
-        bottomInset={bottomInset}
+        bottomInset={introBottomInset}
         gameMode={gameMode}
         onSelectGameMode={setGameMode}
         onOpenSettings={() => setIntroOverlay('settings')}
@@ -433,7 +435,7 @@ function AppContent() {
     return (
       <PathLinkGame
         appliedTopPadding={appliedTopPadding}
-        bottomInset={bottomInset}
+        bottomInset={gameBottomInset}
         boardSize={boardSize}
         level={pathLink.level}
         levelNumber={pathLink.levelNumber}
@@ -460,7 +462,10 @@ function AppContent() {
   const mazeTopPadding = Math.max(appliedTopPadding - 12, 0);
 
   return (
-    <SafeAreaView style={[gameStyles.safeArea, { paddingTop: mazeTopPadding, paddingBottom: bottomInset }]}>
+    <SafeAreaView
+      edges={['top', 'left', 'right', 'bottom']}
+      style={[gameStyles.safeArea, { paddingTop: mazeTopPadding }]}
+    >
       <View style={gameStyles.gamePlayContainer}>
         <HUD
           title={t('settings.gameModeMaze')}
