@@ -312,6 +312,7 @@ export const gameStyles = StyleSheet.create({
   gameBottomChrome: {
     width: '100%',
     marginTop: 'auto',
+    marginBottom: 10,
     gap: 6,
     flexShrink: 0,
   },
