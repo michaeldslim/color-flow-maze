@@ -10,6 +10,8 @@ export const MAX_LEVEL = CHALLENGE_MAX_LEVEL;
 export const UNDO_LIMIT = 5;
 export const LEVEL_TIME_SECONDS = 60;
 export const TIMER_ENABLED = true;
+/** Delay after stage clear before auto-advancing to the next level (maze + path link). */
+export const LEVEL_CLEAR_ADVANCE_MS = 1500;
 
 // Export other app-level constants here as needed in future
 
@@ -22,4 +24,5 @@ export default {
   UNDO_LIMIT,
   LEVEL_TIME_SECONDS,
   TIMER_ENABLED,
+  LEVEL_CLEAR_ADVANCE_MS,
 };

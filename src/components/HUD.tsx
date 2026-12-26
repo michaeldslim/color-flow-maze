@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { gameStyles } from '../theme';
 
@@ -16,6 +16,7 @@ type Props = {
   isTimerWarning: boolean;
   isTimerCritical: boolean;
   timerPulse: Animated.Value;
+  onOpenMainMenu?: () => void;
 };
 
 const HUD: React.FC<Props> = ({
@@ -31,6 +32,7 @@ const HUD: React.FC<Props> = ({
   isTimerWarning,
   isTimerCritical,
   timerPulse,
+  onOpenMainMenu,
 }) => {
   const { t } = useTranslation();
   const movesRemaining = Math.max(0, moveLimit - movesUsed);
@@ -62,26 +64,47 @@ const HUD: React.FC<Props> = ({
 
   return (
     <>
-      <Text style={gameStyles.title}>{title}</Text>
+      <View style={gameStyles.hudHeaderRow}>
+        <View style={gameStyles.hudHeaderSide} />
+        <View style={gameStyles.hudHeaderCenter}>
+          <Text style={gameStyles.title} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {title}
+          </Text>
+        </View>
+        <View style={gameStyles.hudHeaderSide}>
+          {onOpenMainMenu ? (
+            <Pressable
+              onPress={onOpenMainMenu}
+              accessibilityRole="button"
+              accessibilityLabel={t('game.mainMenu')}
+              hitSlop={8}
+            >
+              <Text style={gameStyles.pathLinkMenuLink}>{t('game.mainMenu')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </View>
       <Text style={gameStyles.subtitle}>{subtitle}</Text>
 
       <View style={gameStyles.hudContainer}>
         <View style={[gameStyles.hudRow, isCompactHud && gameStyles.hudRowCompact]}>
-          <Text
-            style={statTextStyle}
-            accessibilityLabel={t('hud.levelA11y', { current: levelNumber, max: maxLevel })}
-          >
-            {t('hud.level', { current: levelNumber, max: maxLevel })}
-          </Text>
-          {moveLimitEnabled ? (
+          <View style={[gameStyles.hudStatCluster, isCompactHud && gameStyles.hudRowCompact]}>
             <Text
               style={statTextStyle}
-              accessibilityLabel={t('hud.movesA11y', { remaining: movesRemaining, limit: moveLimit })}
+              accessibilityLabel={t('hud.levelA11y', { current: levelNumber, max: maxLevel })}
             >
-              {t('hud.moves', { remaining: movesRemaining, limit: moveLimit })}
+              {t('hud.level', { current: levelNumber, max: maxLevel })}
             </Text>
-          ) : null}
-          {timerEnabled ? renderTimer() : null}
+            {moveLimitEnabled ? (
+              <Text
+                style={statTextStyle}
+                accessibilityLabel={t('hud.movesA11y', { remaining: movesRemaining, limit: moveLimit })}
+              >
+                {t('hud.moves', { remaining: movesRemaining, limit: moveLimit })}
+              </Text>
+            ) : null}
+            {timerEnabled ? renderTimer() : null}
+          </View>
         </View>
 
         <View
