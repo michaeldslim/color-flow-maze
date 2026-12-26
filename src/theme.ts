@@ -308,6 +308,13 @@ export const gameStyles = StyleSheet.create({
     minHeight: 0,
     overflow: 'hidden',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  pathLinkBoardLoading: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
   },
   gameBottomChrome: {
     width: '100%',

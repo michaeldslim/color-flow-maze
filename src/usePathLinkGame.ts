@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   countPlayableCells,
+  expandRunLayoutSeeds,
   getCheckpointOrder,
   getPathLinkLevel,
   isReplayablePathPrefix,
@@ -14,6 +15,12 @@ import {
   type TGridPos,
   type TPathLinkLevel,
 } from '../pathLinkLogic';
+import {
+  bakePathLinkRunInto,
+  buildPathLinkLevel,
+  initialPathLinkRunCache,
+  type TPathLinkRunCache,
+} from './pathLinkRunBakery';
 import { LEVEL_CLEAR_ADVANCE_MS } from './constants';
 import { shouldShowPathLinkWatchDemo } from './pathLinkDemoSettings';
 
@@ -76,21 +83,6 @@ function freshRunSeed(): number {
   return Date.now() >>> 0;
 }
 
-function seedForLevel(levelSeeds: number[], levelNumber: number): number {
-  const direct = levelSeeds[levelNumber - 1];
-  if (direct !== undefined) return direct;
-  const base = levelSeeds[0] ?? 0xc0ffeed;
-  return (base ^ (levelNumber * 0x9e3779b9)) >>> 0;
-}
-
-function levelSeedsThrough(baseSeed: number, levelNumber: number): number[] {
-  const seeds: number[] = [baseSeed >>> 0];
-  for (let i = 1; i < levelNumber; i += 1) {
-    seeds[i] = (baseSeed ^ (i * 0x9e3779b9)) >>> 0;
-  }
-  return seeds;
-}
-
 async function saveSaved(data: TSavedPathLink): Promise<void> {
   try {
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -108,17 +100,45 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [demoActive, setDemoActive] = useState(false);
   const [demoEnded, setDemoEnded] = useState(false);
-  const [levelSeeds, setLevelSeeds] = useState<number[]>(() => [freshRunSeed()]);
+  const [levelSeeds, setLevelSeeds] = useState<number[]>(() => expandRunLayoutSeeds(freshRunSeed()));
   const [useRandomLayouts, setUseRandomLayouts] = useState(true);
   const [demoSolution, setDemoSolution] = useState<TGridPos[] | null>(null);
+  const [runCache, setRunCache] = useState<TPathLinkRunCache>(() =>
+    initialPathLinkRunCache(expandRunLayoutSeeds(0xc0ffeed), true),
+  );
+
   const levelAdvanceLockRef = useRef(false);
   const demoPlaybackLevelRef = useRef(0);
+  const bakeGenerationRef = useRef(0);
+  const runCacheRef = useRef(runCache);
+  const levelDisplayRef = useRef<TPathLinkLevel>(getPathLinkLevel(1));
 
-  const layoutSeed = useRandomLayouts ? seedForLevel(levelSeeds, levelNumber) : undefined;
-  const level = useMemo(
-    () => getPathLinkLevel(levelNumber, layoutSeed),
-    [levelNumber, layoutSeed],
-  );
+  runCacheRef.current = runCache;
+
+  const cachedLevel = runCache.get(levelNumber);
+  if (cachedLevel) {
+    levelDisplayRef.current = cachedLevel;
+  }
+  const level = cachedLevel ?? levelDisplayRef.current;
+  const isLevelResolving = useRandomLayouts && levelNumber > 2 && !cachedLevel;
+
+  useEffect(() => {
+    if (!isLoaded) return;
+    const generation = (bakeGenerationRef.current += 1);
+
+    void (async () => {
+      const working = new Map(runCacheRef.current);
+      await bakePathLinkRunInto(
+        working,
+        levelSeeds,
+        useRandomLayouts,
+        levelNumber,
+        () => bakeGenerationRef.current !== generation,
+      );
+      if (bakeGenerationRef.current !== generation) return;
+      setRunCache(new Map(working));
+    })();
+  }, [isLoaded, levelSeeds, useRandomLayouts, levelNumber]);
 
   const watchDemoOn =
     demoVisibility?.watchDemoSettingLoaded === true &&
@@ -127,6 +147,10 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   useEffect(() => {
     if (!watchDemoOn && !demoActive && !demoEnded) {
       setDemoSolution(null);
+      return;
+    }
+    if (level.demoPath?.length) {
+      setDemoSolution(level.demoPath);
       return;
     }
     let cancelled = false;
@@ -160,13 +184,10 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
           Math.max(1, saved.levelNumber),
           PATH_LINK_LEVEL_COUNT,
         );
-        const seeds =
-          saved.levelSeeds?.length && saved.levelSeeds.every((s) => Number.isInteger(s))
-            ? saved.levelSeeds
-            : levelSeedsThrough(freshRunSeed(), levelNumberLoaded);
+        const base = saved.levelSeeds?.[0] ?? freshRunSeed();
+        const seeds = expandRunLayoutSeeds(base, saved.levelSeeds);
 
-        const layout = seedForLevel(seeds, levelNumberLoaded);
-        const loadedLevel = getPathLinkLevel(levelNumberLoaded, layout);
+        const loadedLevel = buildPathLinkLevel(levelNumberLoaded, seeds, true);
 
         let pathLoaded = saved.path;
         let statusLoaded = saved.status;
@@ -180,12 +201,17 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
           statusLoaded = 'playing';
         }
 
+        const cache = initialPathLinkRunCache(seeds, true);
+        cache.set(levelNumberLoaded, loadedLevel);
+
         setLevelNumber(levelNumberLoaded);
         setPath(pathLoaded);
         setStatus(statusLoaded);
         if (saved.screen === 'game' || saved.screen === 'intro') setScreen(saved.screen);
         setUseRandomLayouts(true);
         setLevelSeeds(seeds);
+        setRunCache(cache);
+        levelDisplayRef.current = loadedLevel;
         setHasResumeProgress(
           saved.screen === 'game' || pathLoaded.length > 0 || levelNumberLoaded > 1,
         );
@@ -255,22 +281,23 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
       return () => clearInterval(id);
     };
 
-    if (demoSolution && demoSolution.length > 0) {
-      return runPlayback(demoSolution);
+    const sol = demoSolution ?? level.demoPath;
+    if (sol && sol.length > 0) {
+      return runPlayback(sol);
     }
 
     let cancelled = false;
     let clearIntervalOnSol: (() => void) | undefined;
     const handle = InteractionManager.runAfterInteractions(() => {
-      const sol = solvePathLinkLevel(level);
+      const computed = solvePathLinkLevel(level);
       if (cancelled) return;
-      if (!sol || sol.length === 0) {
+      if (!computed || computed.length === 0) {
         setDemoActive(false);
         return;
       }
-      setDemoSolution(sol);
+      setDemoSolution(computed);
       if (demoPlaybackLevelRef.current === levelNumber) return;
-      clearIntervalOnSol = runPlayback(sol);
+      clearIntervalOnSol = runPlayback(computed);
     });
 
     return () => {
@@ -301,6 +328,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
 
   const extendTo = useCallback(
     (pos: TGridPos): TPathLinkExtendResult => {
+      if (isLevelResolving) return { ok: false, reason: 'not_playing' };
       if (demoActive) return { ok: false, reason: 'not_playing' };
       if (status !== 'playing') return { ok: false, reason: 'not_playing' };
 
@@ -315,7 +343,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
       if (didWin) setStatus('won');
       return outcome;
     },
-    [demoActive, level, status],
+    [demoActive, isLevelResolving, level, status],
   );
 
   const nextLevel = useCallback(() => {
@@ -326,18 +354,10 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     levelAdvanceLockRef.current = true;
     setDemoActive(false);
     setDemoEnded(false);
-    if (useRandomLayouts) {
-      setLevelSeeds((prev) => {
-        if (prev[levelNumber]) return prev;
-        const next = prev.slice();
-        next[levelNumber] = (freshRunSeed() ^ (levelNumber * 9973)) >>> 0;
-        return next;
-      });
-    }
     setLevelNumber((n) => n + 1);
     setPath([]);
     setStatus('playing');
-  }, [demoActive, demoEnded, levelNumber, status, useRandomLayouts]);
+  }, [demoActive, demoEnded, levelNumber, status]);
 
   useEffect(() => {
     if (screen !== 'game') return;
@@ -357,8 +377,12 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
 
   const startNewGame = useCallback(() => {
     const seed = freshRunSeed();
+    const seeds = expandRunLayoutSeeds(seed);
+    const cache = initialPathLinkRunCache(seeds, true);
+    levelDisplayRef.current = cache.get(1) ?? buildPathLinkLevel(1, seeds, true);
     setUseRandomLayouts(true);
-    setLevelSeeds([seed]);
+    setLevelSeeds(seeds);
+    setRunCache(cache);
     setLevelNumber(1);
     setPath([]);
     setStatus('playing');
@@ -385,6 +409,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     maxLevel: PATH_LINK_LEVEL_COUNT,
     hasResumeProgress,
     isLoaded,
+    isLevelResolving,
     resetLevel,
     extendTo,
     nextLevel,

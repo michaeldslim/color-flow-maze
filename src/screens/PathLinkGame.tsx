@@ -1,5 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutChangeEvent, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  LayoutChangeEvent,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MainMenuLink from '../components/MainMenuLink';
@@ -28,6 +35,7 @@ type Props = {
   demoUpcomingOrder: number | null;
   demoEnded: boolean;
   demoIsFullClear: boolean;
+  levelResolving?: boolean;
   onBackToIntro: () => void;
   onReset: () => void;
   onNextLevel: () => void;
@@ -52,6 +60,7 @@ export default function PathLinkGame({
   demoUpcomingOrder,
   demoEnded,
   demoIsFullClear,
+  levelResolving = false,
   onBackToIntro,
   onReset,
   onNextLevel,
@@ -265,10 +274,15 @@ export default function PathLinkGame({
             path={path}
             boardSize={fittedBoardSize}
             onExtend={onExtend}
-            enabled={status === 'playing' && !demoActive}
+            enabled={status === 'playing' && !demoActive && !levelResolving}
             upcomingCell={demoActive ? demoUpcoming : null}
             showUnvisitedHints={showFillUi}
           />
+          {levelResolving ? (
+            <View style={gameStyles.pathLinkBoardLoading} pointerEvents="none">
+              <ActivityIndicator size="large" color={colors.accent} />
+            </View>
+          ) : null}
         </View>
 
         <View style={gameStyles.gameBottomChrome} onLayout={onBottomChromeLayout}>

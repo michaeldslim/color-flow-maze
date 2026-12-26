@@ -302,10 +302,22 @@ function hasTrivialColumnCheckpointRail(level: TPathLinkLevel): boolean {
   return playableInCol >= level.rows - 1;
 }
 
+/** Checkpoints lie on the spine in ascending order (spine is a Hamiltonian path). */
+function spineHasAscendingCheckpoints(level: TPathLinkLevel, spine: TGridPos[]): boolean {
+  const orders = [...level.checkpoints].sort((a, b) => a.order - b.order);
+  let found = 0;
+  for (const pos of spine) {
+    const cp = orders[found];
+    if (cp && pos.row === cp.row && pos.col === cp.col) found += 1;
+  }
+  return found === orders.length;
+}
+
 function levelPassesDifficultyGate(level: TPathLinkLevel, spine: TGridPos[]): boolean {
   if (!playableLayoutIsInteresting(level.playable)) return false;
   if (hasTrivialColumnCheckpointRail(level)) return false;
-  if (!isValidSolutionPath(level, spine)) return false;
+  if (spine.length !== countPlayableCells(level)) return false;
+  if (!spineHasAscendingCheckpoints(level, spine)) return false;
   return true;
 }
 
@@ -421,7 +433,9 @@ function generateMazePathLinkLevel(levelNumber: number, seed: number): TPathLink
       requireFullBoard: true,
     };
 
-    const spine = randomHamiltonianPlayable(playable, start, rng, 400_000);
+    const playCount = countPlayableMask(playable);
+    const hamiltonBudget = Math.min(280_000, 80_000 + playCount * 4_500);
+    const spine = randomHamiltonianPlayable(playable, start, rng, hamiltonBudget);
     if (!spine || spine.length !== countPlayableCells(base)) continue;
 
     const indices = checkpointIndicesOnPath(spine.length, cpCount);
@@ -535,7 +549,8 @@ export function generatePathLinkLevelForRun(levelNumber: number, runSeed: number
   if (n <= 2) return handcraftedPathLinkLevel(n);
 
   const base = runSeed >>> 0;
-  for (let attempt = 0; attempt < 28; attempt += 1) {
+  const maxAttempts = n >= 7 ? 10 : 20;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const layoutSeed = (base ^ (attempt * 0x9e3779b9) ^ (n * 0x85ebca6b)) >>> 0;
     try {
       return generatePathLinkLevel(n, layoutSeed);
@@ -553,6 +568,41 @@ export function generatePathLinkLevelForRun(levelNumber: number, runSeed: number
  * @param layoutSeed When set (e.g. from a new-game run), level 3+ uses random maze generation.
  *                   Omit for the default verified layouts (tests, first-time tutorial path).
  */
+/** Index in `levelSeeds` for the layout used by level `currentLevelNumber + 1`. */
+export function runLayoutSeedIndex(currentLevelNumber: number): number {
+  return currentLevelNumber;
+}
+
+export function layoutSeedForLevel(levelSeeds: number[], levelNumber: number): number {
+  const direct = levelSeeds[levelNumber - 1];
+  if (direct !== undefined) return direct;
+  const base = levelSeeds[0] ?? 0xc0ffeed;
+  return (base ^ (levelNumber * 0x9e3779b9)) >>> 0;
+}
+
+export function composeRunLayoutSeed(levelIndex: number, entropy?: number): number {
+  const e = entropy ?? (Date.now() >>> 0);
+  return (e ^ (levelIndex * 9973)) >>> 0;
+}
+
+/** Deterministic per-run layout seeds (same course on resume; no generation at stage transition). */
+export function expandRunLayoutSeeds(baseSeed: number, existing?: number[]): number[] {
+  const base = baseSeed >>> 0;
+  const seeds: number[] = [base];
+  for (let i = 1; i < PATH_LINK_LEVEL_COUNT; i += 1) {
+    const prior = existing?.[i];
+    seeds[i] = prior !== undefined ? prior : composeRunLayoutSeed(i, base);
+  }
+  return seeds;
+}
+
+export function levelSeedsWithSlot(levelSeeds: number[], levelIndex: number, entropy?: number): number[] {
+  if (levelSeeds[levelIndex] !== undefined) return levelSeeds;
+  const next = levelSeeds.slice();
+  next[levelIndex] = composeRunLayoutSeed(levelIndex, entropy ?? levelSeeds[0]);
+  return next;
+}
+
 export function getPathLinkLevel(levelNumber: number, layoutSeed?: number): TPathLinkLevel {
   const n = Math.max(1, Math.min(levelNumber, PATH_LINK_LEVEL_COUNT));
   if (layoutSeed !== undefined) {

@@ -431,6 +431,7 @@ function AppContent() {
         demoUpcomingOrder={pathLink.demoUpcomingOrder}
         demoEnded={pathLink.demoEnded}
         demoIsFullClear={pathLink.demoIsFullClear}
+        levelResolving={pathLink.isLevelResolving}
         onBackToIntro={openMainMenu}
         onReset={pathLink.resetLevel}
         onNextLevel={pathLink.nextLevel}
