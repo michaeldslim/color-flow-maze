@@ -10,6 +10,9 @@
     "Fireworks.tsx",
     "gameLogic.ts",
     "pathLinkLogic.ts",
+    "pathLinkGeneration.ts",
+    "pathLinkLevelBank.ts",
+    "assets",
     "src",
     "__tests__"
   ]
