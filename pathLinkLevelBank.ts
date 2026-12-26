@@ -2,7 +2,7 @@ import bankJson from './assets/pathLink/levelBank.json';
 import type { TPathLinkCheckpoint, TGridPos, TPathLinkLevel } from './pathLinkLogic';
 
 export const PATH_LINK_BANK_VERSION = 1;
-export const PATH_LINK_VARIANTS_PER_LEVEL = 10;
+export const PATH_LINK_VARIANTS_PER_LEVEL = 24;
 
 export type TPathLinkLevelSpec = {
   rows: number;

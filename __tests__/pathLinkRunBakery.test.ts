@@ -4,7 +4,7 @@ import {
   layoutSeedForLevel,
   PATH_LINK_LEVEL_COUNT,
 } from '../pathLinkLogic';
-import { pathLinkVariantIndex } from '../pathLinkLevelBank';
+import { PATH_LINK_VARIANTS_PER_LEVEL, pathLinkVariantIndex } from '../pathLinkLevelBank';
 
 describe('pathLink JSON bank', () => {
   it('loads every challenge stage instantly from the bank', () => {
@@ -20,9 +20,10 @@ describe('pathLink JSON bank', () => {
   });
 
   it('picks deterministic variants from layout seeds', () => {
-    const a = pathLinkVariantIndex(8, 0xaaaa, 10);
-    const b = pathLinkVariantIndex(8, 0xaaaa, 10);
-    const c = pathLinkVariantIndex(8, 0xbbbb, 10);
+    const pool = PATH_LINK_VARIANTS_PER_LEVEL;
+    const a = pathLinkVariantIndex(8, 0xaaaa, pool);
+    const b = pathLinkVariantIndex(8, 0xaaaa, pool);
+    const c = pathLinkVariantIndex(8, 0xbbbb, pool);
     expect(a).toBe(b);
     expect(a).not.toBe(c);
   });

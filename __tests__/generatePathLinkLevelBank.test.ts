@@ -2,9 +2,10 @@ import { writeFileSync, mkdirSync } from 'fs';
 import path from 'path';
 import { PATH_LINK_LEVEL_COUNT, type TPathLinkLevel } from '../pathLinkLogic';
 import { generatePathLinkLevel } from '../pathLinkGeneration';
-
-const PATH_LINK_BANK_VERSION = 1;
-const PATH_LINK_VARIANTS_PER_LEVEL = 10;
+import {
+  PATH_LINK_BANK_VERSION,
+  PATH_LINK_VARIANTS_PER_LEVEL,
+} from '../pathLinkLevelBank';
 
 type TPathLinkLevelSpec = Omit<TPathLinkLevel, 'levelNumber'>;
 type TPathLinkLevelBank = {
