@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { InteractionManager } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   countPlayableCells,
@@ -13,6 +14,7 @@ import {
   type TGridPos,
   type TPathLinkLevel,
 } from '../pathLinkLogic';
+import { LEVEL_CLEAR_ADVANCE_MS } from './constants';
 import { shouldShowPathLinkWatchDemo } from './pathLinkDemoSettings';
 
 export type TPathLinkDemoVisibility = {
@@ -108,6 +110,9 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const [demoEnded, setDemoEnded] = useState(false);
   const [levelSeeds, setLevelSeeds] = useState<number[]>(() => [freshRunSeed()]);
   const [useRandomLayouts, setUseRandomLayouts] = useState(true);
+  const [demoSolution, setDemoSolution] = useState<TGridPos[] | null>(null);
+  const levelAdvanceLockRef = useRef(false);
+  const demoPlaybackLevelRef = useRef(0);
 
   const layoutSeed = useRandomLayouts ? seedForLevel(levelSeeds, levelNumber) : undefined;
   const level = useMemo(
@@ -119,10 +124,25 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     demoVisibility?.watchDemoSettingLoaded === true &&
     shouldShowPathLinkWatchDemo(demoVisibility?.watchDemoEnabled === true);
 
-  const demoSolution = useMemo(() => {
-    if (!watchDemoOn && !demoActive && !demoEnded) return null;
-    return solvePathLinkLevel(level);
+  useEffect(() => {
+    if (!watchDemoOn && !demoActive && !demoEnded) {
+      setDemoSolution(null);
+      return;
+    }
+    let cancelled = false;
+    const handle = InteractionManager.runAfterInteractions(() => {
+      const sol = solvePathLinkLevel(level);
+      if (!cancelled) setDemoSolution(sol);
+    });
+    return () => {
+      cancelled = true;
+      handle.cancel();
+    };
   }, [level, watchDemoOn, demoActive, demoEnded]);
+
+  useEffect(() => {
+    levelAdvanceLockRef.current = false;
+  }, [levelNumber]);
 
   const canWatchDemo =
     watchDemoOn && demoSolution !== null && demoSolution.length > 0;
@@ -205,38 +225,60 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   }, [showWatchDemo, demoActive]);
 
   useEffect(() => {
-    if (!demoActive) return;
-    const levelSnapshot = getPathLinkLevel(levelNumber, layoutSeed);
-    const sol = solvePathLinkLevel(levelSnapshot);
-    if (!sol || sol.length === 0) {
-      setDemoActive(false);
+    if (!demoActive) {
+      demoPlaybackLevelRef.current = 0;
       return;
     }
+    if (demoPlaybackLevelRef.current === levelNumber) return;
 
-    setPath([]);
-    setStatus('playing');
-    let step = 0;
-    const intervalMs = 400;
-    const id = setInterval(() => {
-      step += 1;
-      if (step > sol.length) return;
-      setPath(sol.slice(0, step));
-      if (step >= sol.length) {
-        clearInterval(id);
-        setDemoEnded(true);
-        setTimeout(() => {
-          setDemoActive(false);
-          setDemoEnded(false);
-          setPath([]);
-          setStatus('playing');
-        }, 1800);
+    const runPlayback = (sol: TGridPos[]) => {
+      demoPlaybackLevelRef.current = levelNumber;
+      setPath([]);
+      setStatus('playing');
+      let step = 0;
+      const intervalMs = 400;
+      const id = setInterval(() => {
+        step += 1;
+        if (step > sol.length) return;
+        setPath(sol.slice(0, step));
+        if (step >= sol.length) {
+          clearInterval(id);
+          setDemoEnded(true);
+          setTimeout(() => {
+            setDemoActive(false);
+            setDemoEnded(false);
+            setPath([]);
+            setStatus('playing');
+          }, 1800);
+        }
+      }, intervalMs);
+      return () => clearInterval(id);
+    };
+
+    if (demoSolution && demoSolution.length > 0) {
+      return runPlayback(demoSolution);
+    }
+
+    let cancelled = false;
+    let clearIntervalOnSol: (() => void) | undefined;
+    const handle = InteractionManager.runAfterInteractions(() => {
+      const sol = solvePathLinkLevel(level);
+      if (cancelled) return;
+      if (!sol || sol.length === 0) {
+        setDemoActive(false);
+        return;
       }
-    }, intervalMs);
+      setDemoSolution(sol);
+      if (demoPlaybackLevelRef.current === levelNumber) return;
+      clearIntervalOnSol = runPlayback(sol);
+    });
 
     return () => {
-      clearInterval(id);
+      cancelled = true;
+      handle.cancel();
+      clearIntervalOnSol?.();
     };
-  }, [demoActive, levelNumber, layoutSeed]);
+  }, [demoActive, level, levelNumber, demoSolution]);
 
   const stopDemo = useCallback(() => {
     setDemoActive(false);
@@ -253,11 +295,9 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
 
   const startDemo = useCallback(() => {
     if (!showWatchDemo) return false;
-    const sol = solvePathLinkLevel(level);
-    if (!sol || sol.length === 0) return false;
     setDemoActive(true);
     return true;
-  }, [level, showWatchDemo]);
+  }, [showWatchDemo]);
 
   const extendTo = useCallback(
     (pos: TGridPos): TPathLinkExtendResult => {
@@ -279,9 +319,11 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   );
 
   const nextLevel = useCallback(() => {
+    if (levelAdvanceLockRef.current) return;
     if (levelNumber >= PATH_LINK_LEVEL_COUNT) return;
     if (demoActive || demoEnded) return;
     if (status !== 'won') return;
+    levelAdvanceLockRef.current = true;
     setDemoActive(false);
     setDemoEnded(false);
     if (useRandomLayouts) {
@@ -296,6 +338,18 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     setPath([]);
     setStatus('playing');
   }, [demoActive, demoEnded, levelNumber, status, useRandomLayouts]);
+
+  useEffect(() => {
+    if (screen !== 'game') return;
+    if (status !== 'won') return;
+    if (demoActive || demoEnded) return;
+    if (levelNumber >= PATH_LINK_LEVEL_COUNT) return;
+
+    const id = setTimeout(() => {
+      nextLevel();
+    }, LEVEL_CLEAR_ADVANCE_MS);
+    return () => clearTimeout(id);
+  }, [screen, status, demoActive, demoEnded, levelNumber, nextLevel]);
 
   const continueGame = useCallback(() => {
     setScreen('game');

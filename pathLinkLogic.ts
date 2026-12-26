@@ -692,9 +692,9 @@ function solvePathLinkLevelDfs(level: TPathLinkLevel, budget = DFS_NODE_BUDGET):
 
 export type TPathLinkSolveMode = 'demo' | 'fullClear';
 
-/** Route for demo playback; prefers a true full-board clear when that rule applies. */
+/** Demo playback route (checkpoint order; short path). Use fullClear for true full-board solutions. */
 export function solvePathLinkLevel(level: TPathLinkLevel, mode: TPathLinkSolveMode = 'demo'): TGridPos[] | null {
-  const requireFull = mode === 'fullClear' || level.requireFullBoard;
+  const requireFull = mode === 'fullClear';
   const validateLevel = requireFull ? level : levelForDemoPlayback(level);
   if (level.demoPath?.length && isValidSolutionPath(validateLevel, level.demoPath)) {
     return level.demoPath;

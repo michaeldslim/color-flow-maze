@@ -138,12 +138,18 @@ describe('pathLinkLogic', () => {
     }
   });
 
-  it('level 3 demo path is a real full clear', () => {
+  it('level 3 demo path clears checkpoint order (full clear is separate)', () => {
     const level3 = getPathLinkLevel(3);
     const demo = solvePathLinkLevel(level3);
+    const relaxed = { ...level3, requireFullBoard: false };
     expect(demo).not.toBeNull();
     if (demo) {
-      expect(isPathLinkWin(level3, demo, highestOrderOnPath(level3, demo))).toBe(true);
+      expect(isPathLinkWin(relaxed, demo, highestOrderOnPath(relaxed, demo))).toBe(true);
+    }
+    const full = solvePathLinkLevelFullClear(level3);
+    expect(full).not.toBeNull();
+    if (full) {
+      expect(isPathLinkWin(level3, full, highestOrderOnPath(level3, full))).toBe(true);
     }
   });
 

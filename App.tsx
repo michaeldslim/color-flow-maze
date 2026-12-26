@@ -291,24 +291,6 @@ function AppContent() {
     return () => clearTimeout(id);
   }, [gameMode, status, gameCompleted, goToNextLevel]);
 
-  useEffect(() => {
-    if (gameMode !== 'pathLink') return;
-    if (pathLink.screen !== 'game') return;
-    if (pathLink.status !== 'won') return;
-    if (pathLink.demoActive) return;
-    if (pathLink.levelNumber >= pathLink.maxLevel) return;
-    const id = setTimeout(() => pathLink.nextLevel(), LEVEL_CLEAR_ADVANCE_MS);
-    return () => clearTimeout(id);
-  }, [
-    gameMode,
-    pathLink.screen,
-    pathLink.status,
-    pathLink.demoActive,
-    pathLink.levelNumber,
-    pathLink.maxLevel,
-    pathLink.nextLevel,
-  ]);
-
   const handleAttemptMove = (direction: TDirection) => {
     const result = attemptMove(direction);
     if (!result) return;
