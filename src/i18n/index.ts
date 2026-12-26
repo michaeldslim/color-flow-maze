@@ -48,8 +48,11 @@ export function initI18n(): Promise<void> {
         resources,
         lng,
         fallbackLng: 'en',
+        supportedLngs: ['ko', 'en'],
+        nonExplicitSupportedLngs: true,
         interpolation: { escapeValue: false },
         compatibilityJSON: 'v4',
+        react: { useSuspense: false },
       });
       return;
     }
@@ -70,8 +73,11 @@ export async function initI18nForTests(lng: TAppLanguage = 'en'): Promise<void> 
       resources,
       lng,
       fallbackLng: 'en',
+      supportedLngs: ['ko', 'en'],
+      nonExplicitSupportedLngs: true,
       interpolation: { escapeValue: false },
       compatibilityJSON: 'v4',
+      react: { useSuspense: false },
     });
     return;
   }
