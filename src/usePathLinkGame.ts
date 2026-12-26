@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   countPlayableCells,
   getCheckpointOrder,
   getPathLinkLevel,
+  isReplayablePathPrefix,
   PATH_LINK_LEVEL_COUNT,
+  pathLinkStatusFromPath,
   solvePathLinkLevel,
   tryExtendPath,
   type TExtendPathResult,
@@ -19,6 +21,7 @@ export type TPathLinkDemoVisibility = {
 };
 
 const STORAGE_KEY = 'color-flow-maze:path-link:v2';
+const SAVE_DEBOUNCE_MS = 400;
 
 type TSavedPathLinkV1 = {
   screen?: TPathLinkScreen;
@@ -47,6 +50,8 @@ function readSavedPathLink(parsed: TSavedPathLink): TSavedPathLink | null {
   ) {
     return null;
   }
+  if (parsed.status !== 'playing' && parsed.status !== 'won') return null;
+  if (!Number.isFinite(parsed.levelNumber) || parsed.levelNumber < 1) return null;
   return parsed;
 }
 
@@ -105,12 +110,22 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const [useRandomLayouts, setUseRandomLayouts] = useState(true);
 
   const layoutSeed = useRandomLayouts ? seedForLevel(levelSeeds, levelNumber) : undefined;
-  const level: TPathLinkLevel = getPathLinkLevel(levelNumber, layoutSeed);
-  const demoSolution = solvePathLinkLevel(level);
-  const canWatchDemo = demoSolution !== null && demoSolution.length > 0;
+  const level = useMemo(
+    () => getPathLinkLevel(levelNumber, layoutSeed),
+    [levelNumber, layoutSeed],
+  );
+
   const watchDemoOn =
     demoVisibility?.watchDemoSettingLoaded === true &&
     shouldShowPathLinkWatchDemo(demoVisibility?.watchDemoEnabled === true);
+
+  const demoSolution = useMemo(() => {
+    if (!watchDemoOn && !demoActive && !demoEnded) return null;
+    return solvePathLinkLevel(level);
+  }, [level, watchDemoOn, demoActive, demoEnded]);
+
+  const canWatchDemo =
+    watchDemoOn && demoSolution !== null && demoSolution.length > 0;
   const showWatchDemo = canWatchDemo && watchDemoOn;
   const demoIsFullClear =
     !!demoSolution &&
@@ -121,18 +136,39 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     void loadSaved().then((saved) => {
       if (cancelled) return;
       if (saved) {
-        setLevelNumber(Math.min(saved.levelNumber, PATH_LINK_LEVEL_COUNT));
-        setPath(saved.path);
-        setStatus(saved.status);
+        const levelNumberLoaded = Math.min(
+          Math.max(1, saved.levelNumber),
+          PATH_LINK_LEVEL_COUNT,
+        );
+        const seeds =
+          saved.levelSeeds?.length && saved.levelSeeds.every((s) => Number.isInteger(s))
+            ? saved.levelSeeds
+            : levelSeedsThrough(freshRunSeed(), levelNumberLoaded);
+
+        const layout = seedForLevel(seeds, levelNumberLoaded);
+        const loadedLevel = getPathLinkLevel(levelNumberLoaded, layout);
+
+        let pathLoaded = saved.path;
+        let statusLoaded = saved.status;
+
+        if (pathLoaded.length > 0 && !isReplayablePathPrefix(loadedLevel, pathLoaded)) {
+          pathLoaded = [];
+          statusLoaded = 'playing';
+        } else if (pathLoaded.length > 0) {
+          statusLoaded = pathLinkStatusFromPath(loadedLevel, pathLoaded);
+        } else if (statusLoaded !== 'won') {
+          statusLoaded = 'playing';
+        }
+
+        setLevelNumber(levelNumberLoaded);
+        setPath(pathLoaded);
+        setStatus(statusLoaded);
         if (saved.screen === 'game' || saved.screen === 'intro') setScreen(saved.screen);
         setUseRandomLayouts(true);
-        if (saved.levelSeeds?.length) {
-          setLevelSeeds(saved.levelSeeds);
-        } else {
-          const base = freshRunSeed();
-          setLevelSeeds(levelSeedsThrough(base, Math.max(1, saved.levelNumber)));
-        }
-        setHasResumeProgress(saved.screen === 'game' || saved.path.length > 0 || saved.levelNumber > 1);
+        setLevelSeeds(seeds);
+        setHasResumeProgress(
+          saved.screen === 'game' || pathLoaded.length > 0 || levelNumberLoaded > 1,
+        );
       }
       setIsLoaded(true);
     });
@@ -143,13 +179,16 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
 
   useEffect(() => {
     if (!isLoaded || demoActive) return;
-    void saveSaved({
-      screen,
-      levelNumber,
-      path,
-      status,
-      levelSeeds,
-    });
+    const id = setTimeout(() => {
+      void saveSaved({
+        screen,
+        levelNumber,
+        path,
+        status,
+        levelSeeds,
+      });
+    }, SAVE_DEBOUNCE_MS);
+    return () => clearTimeout(id);
   }, [isLoaded, demoActive, levelNumber, path, status, screen, levelSeeds]);
 
   useEffect(() => {

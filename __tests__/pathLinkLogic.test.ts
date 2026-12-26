@@ -4,7 +4,9 @@ import {
   getPathLinkLevel,
   highestOrderOnPath,
   isPathLinkWin,
+  isReplayablePathPrefix,
   maxCheckpointOrder,
+  pathLinkStatusFromPath,
   PATH_LINK_LEVEL_COUNT,
   solvePathLinkLevel,
   solvePathLinkLevelFullClear,
@@ -181,6 +183,17 @@ describe('pathLinkLogic', () => {
     const key = (l: typeof a) =>
       l.checkpoints.map((c) => `${c.order}:${c.row},${c.col}`).join('|');
     expect(key(a)).not.toBe(key(b));
+  });
+
+  it('rejects saved paths that do not match the board layout', () => {
+    const levelA = generatePathLinkLevelForRun(6, 0x1111);
+    const levelB = generatePathLinkLevelForRun(6, 0x2222);
+    const sol = solvePathLinkLevel(levelA);
+    expect(sol).not.toBeNull();
+    if (!sol) return;
+    expect(isReplayablePathPrefix(levelA, sol)).toBe(true);
+    expect(isReplayablePathPrefix(levelB, sol)).toBe(false);
+    expect(pathLinkStatusFromPath(levelA, sol)).toBe('won');
   });
 
   it('generated levels use consecutive checkpoint orders', () => {

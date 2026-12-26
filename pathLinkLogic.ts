@@ -593,15 +593,41 @@ function sortExtensionCandidates(level: TPathLinkLevel, path: TGridPos[], cells:
   });
 }
 
-function isValidSolutionPath(level: TPathLinkLevel, candidate: TGridPos[]): boolean {
+function replayPathOnLevel(
+  level: TPathLinkLevel,
+  candidate: TGridPos[],
+): { ok: true; path: TGridPos[]; won: boolean } | { ok: false } {
   let path: TGridPos[] = [];
   for (const step of candidate) {
     const attempt = tryExtendPath(level, path, step);
-    if (!attempt.ok) return false;
+    if (!attempt.ok) return { ok: false };
     path = attempt.path;
+    if (attempt.won) return { ok: true, path, won: true };
   }
-  const highest = highestOrderOnPath(level, path);
-  return isPathLinkWin(level, path, highest);
+  return { ok: true, path, won: false };
+}
+
+function isValidSolutionPath(level: TPathLinkLevel, candidate: TGridPos[]): boolean {
+  const replay = replayPathOnLevel(level, candidate);
+  if (!replay.ok || !replay.won) return false;
+  const highest = highestOrderOnPath(level, replay.path);
+  return isPathLinkWin(level, replay.path, highest);
+}
+
+/** Whether saved taps still apply to this board (e.g. after a layout seed change). */
+export function isReplayablePathPrefix(level: TPathLinkLevel, candidate: TGridPos[]): boolean {
+  return replayPathOnLevel(level, candidate).ok;
+}
+
+/** Re-derive playing/won from a path against the current level layout. */
+export function pathLinkStatusFromPath(
+  level: TPathLinkLevel,
+  candidate: TGridPos[],
+): 'playing' | 'won' {
+  if (candidate.length === 0) return 'playing';
+  const replay = replayPathOnLevel(level, candidate);
+  if (!replay.ok) return 'playing';
+  return replay.won ? 'won' : 'playing';
 }
 
 /** Demo uses relaxed rules (number order only) so examples stay short and clear. */
