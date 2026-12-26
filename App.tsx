@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Intro from './src/screens/Intro';
+import SettingsScreen from './src/screens/SettingsScreen';
 import PathLinkGame from './src/screens/PathLinkGame';
 import Board from './src/components/Board';
 import HUD from './src/components/HUD';
@@ -92,6 +93,8 @@ function AppContent() {
 
   const { grid, goal, moveLimit, requiredCells = [] } = level;
   const { undoLimit, timerEnabled, showUndo, maxLevel } = roundConfig;
+
+  const [introOverlay, setIntroOverlay] = useState<'settings' | null>(null);
 
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
   const [showResetHintInline, setShowResetHintInline] = useState<boolean>(false);
@@ -374,6 +377,10 @@ function AppContent() {
   const introLevelNumber = gameMode === 'pathLink' ? pathLink.levelNumber : levelNumber;
   const showIntro = gameMode === 'pathLink' ? pathLink.screen === 'intro' : screen === 'intro';
 
+  useEffect(() => {
+    if (!showIntro) setIntroOverlay(null);
+  }, [showIntro]);
+
   if (
     !isProgressLoaded ||
     !pathLink.isLoaded ||
@@ -391,23 +398,33 @@ function AppContent() {
   }
 
   if (showIntro) {
+    if (introOverlay === 'settings') {
+      return (
+        <SettingsScreen
+          soundEnabled={soundEnabled}
+          onToggleSound={toggleSound}
+          moveLimitEnabled={moveLimitSettingEnabled}
+          onToggleMoveLimit={toggleMoveLimit}
+          showMoveLimitToggle={roundNumber === 1}
+          gameMode={gameMode}
+          onSelectGameMode={setGameMode}
+          pathLinkWatchDemoEnabled={pathLinkWatchDemoEnabled}
+          onTogglePathLinkWatchDemo={togglePathLinkWatchDemo}
+          roundNumber={roundNumber}
+          onBack={() => setIntroOverlay(null)}
+        />
+      );
+    }
     return (
       <Intro
         hasResumeProgress={introHasResume}
         levelNumber={introLevelNumber}
-        roundNumber={roundNumber}
         continueGame={onIntroContinue}
         startNewGame={onIntroNewGame}
         bottomInset={bottomInset}
-        soundEnabled={soundEnabled}
-        onToggleSound={toggleSound}
-        moveLimitEnabled={moveLimitSettingEnabled}
-        onToggleMoveLimit={toggleMoveLimit}
-        showMoveLimitToggle={roundNumber === 1}
         gameMode={gameMode}
         onSelectGameMode={setGameMode}
-        pathLinkWatchDemoEnabled={pathLinkWatchDemoEnabled}
-        onTogglePathLinkWatchDemo={togglePathLinkWatchDemo}
+        onOpenSettings={() => setIntroOverlay('settings')}
       />
     );
   }
@@ -444,7 +461,7 @@ function AppContent() {
     <SafeAreaView style={[gameStyles.safeArea, { paddingTop: appliedTopPadding, paddingBottom: bottomInset }]}>
       <View style={gameStyles.container}>
         <HUD
-          title={t('intro.gameModeMaze')}
+          title={t('settings.gameModeMaze')}
           subtitle={headerText}
           levelNumber={levelNumber}
           maxLevel={maxLevel}
@@ -456,7 +473,6 @@ function AppContent() {
           isTimerWarning={isTimerWarning}
           isTimerCritical={isTimerCritical}
           timerPulse={timerPulse}
-          onOpenMainMenu={openMainMenu}
         />
 
         <View style={gameStyles.boardWrapper}>
@@ -491,6 +507,7 @@ function AppContent() {
           nextDisabled={nextDisabled}
           nextLabel={nextLabel}
           nextHighlighted={isLost}
+          onOpenMainMenu={openMainMenu}
         />
 
         <StatusBar style="light" />
