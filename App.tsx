@@ -1,12 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import Fireworks from './Fireworks';
-import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { I18nextProvider, useTranslation } from 'react-i18next';
 import useGame from './src/useGame';
 import { getRoundCompleteTitle } from './src/difficulty';
-import { initI18n } from './src/i18n';
+import i18n, { initI18n } from './src/i18n';
 import {
   ActivityIndicator,
   Animated,
@@ -19,13 +18,16 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Intro from './src/screens/Intro';
+import PathLinkGame from './src/screens/PathLinkGame';
 import Board from './src/components/Board';
 import HUD from './src/components/HUD';
 import Controls from './src/components/Controls';
 import RoundCompleteModal from './src/components/RoundCompleteModal';
-import { useSoundEnabled, useMoveLimitEnabled } from './src/settings';
+import { useSoundEnabled, useMoveLimitEnabled, useGameMode, usePathLinkWatchDemoEnabled } from './src/settings';
+import usePathLinkGame from './src/usePathLinkGame';
 import { gameStyles } from './src/theme';
 import { type TDirection, type TGameStatus } from './gameLogic';
+import { LEVEL_CLEAR_ADVANCE_MS } from './src/constants';
 
 function AppContent() {
   const { t } = useTranslation();
@@ -45,6 +47,16 @@ function AppContent() {
 
   const { soundEnabled, toggleSound } = useSoundEnabled();
   const { moveLimitEnabled: moveLimitSettingEnabled, toggleMoveLimit } = useMoveLimitEnabled();
+  const { gameMode, setGameMode, isLoaded: isGameModeLoaded } = useGameMode();
+  const {
+    pathLinkWatchDemoEnabled,
+    togglePathLinkWatchDemo,
+    isLoaded: isPathLinkWatchDemoSettingLoaded,
+  } = usePathLinkWatchDemoEnabled();
+  const pathLink = usePathLinkGame({
+    watchDemoEnabled: pathLinkWatchDemoEnabled,
+    watchDemoSettingLoaded: isPathLinkWatchDemoSettingLoaded,
+  });
 
   const {
     screen,
@@ -96,7 +108,7 @@ function AppContent() {
   const winFlashOpacity = useRef(new Animated.Value(0)).current;
   const boardFadeOpacity = useRef(new Animated.Value(1)).current;
   const pendingBoardFadeRef = useRef<boolean>(false);
-  const lastTimerWarningHapticRef = useRef<number>(levelTimeSeconds + 1);
+  const lastTimerWarningTickRef = useRef<number>(levelTimeSeconds + 1);
   const hasShownResetHintInlineRef = useRef<boolean>(false);
   const didTriggerResetLongPressRef = useRef<boolean>(false);
 
@@ -205,27 +217,6 @@ function AppContent() {
     ]).start();
   };
 
-  const triggerWinFeedback = async () => {
-    try {
-      if (Platform.OS === 'ios') {
-        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-      } else {
-        await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  const triggerLossFeedback = async () => {
-    try {
-      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    } catch {
-      // ignore
-    }
-  };
-
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true });
   }, []);
@@ -237,7 +228,7 @@ function AppContent() {
     if (!shouldWarn) {
       timerPulse.stopAnimation();
       timerPulse.setValue(0);
-      lastTimerWarningHapticRef.current = levelTimeSeconds + 1;
+      lastTimerWarningTickRef.current = levelTimeSeconds + 1;
       return;
     }
 
@@ -248,9 +239,8 @@ function AppContent() {
       Animated.timing(timerPulse, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }),
     ]).start();
 
-    if (secondsLeft % 2 === 0 && lastTimerWarningHapticRef.current !== secondsLeft) {
-      lastTimerWarningHapticRef.current = secondsLeft;
-      void Haptics.selectionAsync().catch(() => undefined);
+    if (secondsLeft % 2 === 0 && lastTimerWarningTickRef.current !== secondsLeft) {
+      lastTimerWarningTickRef.current = secondsLeft;
     }
   }, [screen, status, secondsLeft, timerPulse, timerEnabled, levelTimeSeconds]);
 
@@ -263,9 +253,9 @@ function AppContent() {
   }, [gameCompleted]);
 
   useEffect(() => {
+    if (gameMode === 'pathLink') return;
     const last = lastStatusRef.current;
     if (last !== 'won' && status === 'won') {
-      void triggerWinFeedback();
       winFlashOpacity.stopAnimation();
       winFlashOpacity.setValue(0);
       Animated.sequence([
@@ -286,25 +276,39 @@ function AppContent() {
       }
     }
 
-    if (last !== 'lost' && status === 'lost') {
-      void triggerLossFeedback();
-    }
-
     lastStatusRef.current = status;
-  }, [status, levelNumber, winFlashOpacity, soundEnabled, winPlayer, congratsPlayer]);
+  }, [gameMode, status, levelNumber, winFlashOpacity, soundEnabled, winPlayer, congratsPlayer]);
 
   useEffect(() => {
+    if (gameMode === 'pathLink') return;
     if (status !== 'won' || gameCompleted) return;
-    const id = setTimeout(() => goToNextLevel(), 1500);
+    const id = setTimeout(() => goToNextLevel(), LEVEL_CLEAR_ADVANCE_MS);
     return () => clearTimeout(id);
-  }, [status, gameCompleted, goToNextLevel]);
+  }, [gameMode, status, gameCompleted, goToNextLevel]);
+
+  useEffect(() => {
+    if (gameMode !== 'pathLink') return;
+    if (pathLink.screen !== 'game') return;
+    if (pathLink.status !== 'won') return;
+    if (pathLink.demoActive) return;
+    if (pathLink.levelNumber >= pathLink.maxLevel) return;
+    const id = setTimeout(() => pathLink.nextLevel(), LEVEL_CLEAR_ADVANCE_MS);
+    return () => clearTimeout(id);
+  }, [
+    gameMode,
+    pathLink.screen,
+    pathLink.status,
+    pathLink.demoActive,
+    pathLink.levelNumber,
+    pathLink.maxLevel,
+    pathLink.nextLevel,
+  ]);
 
   const handleAttemptMove = (direction: TDirection) => {
     const result = attemptMove(direction);
     if (!result) return;
     if (result.blocked) {
       shakeBoard();
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
       return;
     }
     if (result.didWin) {
@@ -338,7 +342,44 @@ function AppContent() {
   const isTimerWarning = timerEnabled && status === 'playing' && secondsLeft > 0 && secondsLeft <= 10;
   const isTimerCritical = isTimerWarning && secondsLeft <= 5;
 
-  if (!isProgressLoaded) {
+  const onIntroContinue = useCallback(() => {
+    if (gameMode === 'pathLink') pathLink.continueGame();
+    else continueGame();
+  }, [gameMode, pathLink, continueGame]);
+
+  const onIntroNewGame = useCallback(() => {
+    if (gameMode === 'pathLink') pathLink.startNewGame();
+    else startNewGame();
+  }, [gameMode, pathLink, startNewGame]);
+
+  const handlePathLinkExtend = useCallback(
+    (pos: { row: number; col: number }) => {
+      const result = pathLink.extendTo(pos);
+      if (!result.ok) return;
+      if (!result.won) return;
+      if (soundEnabled && !pathLink.demoActive) {
+        winPlayer.seekTo(0);
+        winPlayer.play();
+      }
+    },
+    [pathLink, soundEnabled, winPlayer],
+  );
+
+  const openMainMenu = useCallback(() => {
+    if (gameMode === 'pathLink') pathLink.backToIntro();
+    else backToIntro();
+  }, [gameMode, pathLink, backToIntro]);
+
+  const introHasResume = gameMode === 'pathLink' ? pathLink.hasResumeProgress : hasResumeProgress;
+  const introLevelNumber = gameMode === 'pathLink' ? pathLink.levelNumber : levelNumber;
+  const showIntro = gameMode === 'pathLink' ? pathLink.screen === 'intro' : screen === 'intro';
+
+  if (
+    !isProgressLoaded ||
+    !pathLink.isLoaded ||
+    !isGameModeLoaded ||
+    !isPathLinkWatchDemoSettingLoaded
+  ) {
     return (
       <SafeAreaView style={[gameStyles.safeArea, { paddingTop: appliedTopPadding }]}>
         <View style={[gameStyles.container, gameStyles.loadingContainer]}>
@@ -349,20 +390,52 @@ function AppContent() {
     );
   }
 
-  if (screen === 'intro') {
+  if (showIntro) {
     return (
       <Intro
-        hasResumeProgress={hasResumeProgress}
-        levelNumber={levelNumber}
+        hasResumeProgress={introHasResume}
+        levelNumber={introLevelNumber}
         roundNumber={roundNumber}
-        continueGame={continueGame}
-        startNewGame={startNewGame}
+        continueGame={onIntroContinue}
+        startNewGame={onIntroNewGame}
         bottomInset={bottomInset}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
         moveLimitEnabled={moveLimitSettingEnabled}
         onToggleMoveLimit={toggleMoveLimit}
         showMoveLimitToggle={roundNumber === 1}
+        gameMode={gameMode}
+        onSelectGameMode={setGameMode}
+        pathLinkWatchDemoEnabled={pathLinkWatchDemoEnabled}
+        onTogglePathLinkWatchDemo={togglePathLinkWatchDemo}
+      />
+    );
+  }
+
+  if (gameMode === 'pathLink') {
+    return (
+      <PathLinkGame
+        appliedTopPadding={appliedTopPadding}
+        bottomInset={bottomInset}
+        boardSize={boardSize}
+        level={pathLink.level}
+        levelNumber={pathLink.levelNumber}
+        maxLevel={pathLink.maxLevel}
+        path={pathLink.path}
+        status={pathLink.status}
+        demoActive={pathLink.demoActive}
+        showWatchDemo={pathLink.showWatchDemo}
+        demoProgress={pathLink.demoProgress}
+        demoUpcoming={pathLink.demoUpcoming}
+        demoUpcomingOrder={pathLink.demoUpcomingOrder}
+        demoEnded={pathLink.demoEnded}
+        demoIsFullClear={pathLink.demoIsFullClear}
+        onBackToIntro={openMainMenu}
+        onReset={pathLink.resetLevel}
+        onNextLevel={pathLink.nextLevel}
+        onExtend={handlePathLinkExtend}
+        onStartDemo={pathLink.startDemo}
+        onStopDemo={pathLink.stopDemo}
       />
     );
   }
@@ -371,7 +444,7 @@ function AppContent() {
     <SafeAreaView style={[gameStyles.safeArea, { paddingTop: appliedTopPadding, paddingBottom: bottomInset }]}>
       <View style={gameStyles.container}>
         <HUD
-          title={t('app.title')}
+          title={t('intro.gameModeMaze')}
           subtitle={headerText}
           levelNumber={levelNumber}
           maxLevel={maxLevel}
@@ -383,6 +456,7 @@ function AppContent() {
           isTimerWarning={isTimerWarning}
           isTimerCritical={isTimerCritical}
           timerPulse={timerPulse}
+          onOpenMainMenu={openMainMenu}
         />
 
         <View style={gameStyles.boardWrapper}>
@@ -454,8 +528,10 @@ export default function App() {
   }
 
   return (
-    <SafeAreaProvider>
-      <AppContent />
-    </SafeAreaProvider>
+    <I18nextProvider i18n={i18n}>
+      <SafeAreaProvider>
+        <AppContent />
+      </SafeAreaProvider>
+    </I18nextProvider>
   );
 }
