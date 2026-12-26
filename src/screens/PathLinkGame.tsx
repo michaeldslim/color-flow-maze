@@ -220,7 +220,7 @@ export default function PathLinkGame({
           </View>
         </View>
 
-        <View style={gameStyles.boardWrapper}>
+        <View style={gameStyles.pathLinkBoardWrapper}>
           <PathLinkBoard
             level={level}
             path={path}
@@ -232,60 +232,62 @@ export default function PathLinkGame({
           />
         </View>
 
-        {(showWatchDemo || demoActive) ? (
-          <View style={gameStyles.pathLinkDemoBar}>
-            <Pressable
-              onPress={demoActive ? onStopDemo : onStartDemo}
-              disabled={!demoActive && !showWatchDemo}
-              accessibilityRole="button"
-              accessibilityLabel={demoActive ? t('pathLink.stopDemo') : t('pathLink.watchDemo')}
-              style={({ pressed }) => [
-                gameStyles.pathLinkDemoButton,
-                demoActive && gameStyles.pathLinkDemoButtonStop,
-                !demoActive && !showWatchDemo && gameStyles.buttonDisabled,
-                pressed && gameStyles.buttonPressed,
-              ]}
-            >
-              <Text
-                style={[
-                  gameStyles.pathLinkDemoButtonText,
-                  demoActive && gameStyles.pathLinkDemoButtonTextStop,
+        <View style={gameStyles.pathLinkBottomChrome}>
+          {(showWatchDemo || demoActive) ? (
+            <View style={gameStyles.pathLinkDemoBar}>
+              <Pressable
+                onPress={demoActive ? onStopDemo : onStartDemo}
+                disabled={!demoActive && !showWatchDemo}
+                accessibilityRole="button"
+                accessibilityLabel={demoActive ? t('pathLink.stopDemo') : t('pathLink.watchDemo')}
+                style={({ pressed }) => [
+                  gameStyles.pathLinkDemoButton,
+                  demoActive && gameStyles.pathLinkDemoButtonStop,
+                  !demoActive && !showWatchDemo && gameStyles.buttonDisabled,
+                  pressed && gameStyles.buttonPressed,
                 ]}
               >
-                {demoActive ? t('pathLink.stopDemo') : t('pathLink.watchDemo')}
+                <Text
+                  style={[
+                    gameStyles.pathLinkDemoButtonText,
+                    demoActive && gameStyles.pathLinkDemoButtonTextStop,
+                  ]}
+                >
+                  {demoActive ? t('pathLink.stopDemo') : t('pathLink.watchDemo')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
+          <View style={gameStyles.controlsToolbar}>
+            <Pressable
+              onPress={onReset}
+              accessibilityRole="button"
+              accessibilityLabel={t('controls.reset')}
+              style={({ pressed }) => [gameStyles.toolbarButton, pressed && gameStyles.buttonPressed]}
+            >
+              <Text style={gameStyles.toolbarButtonText}>{t('controls.reset')}</Text>
+            </Pressable>
+            <Pressable
+              onPress={onNextLevel}
+              disabled={nextDisabled}
+              accessibilityRole="button"
+              accessibilityLabel={won ? t('game.nextLevel') : t('game.nextLevel')}
+              style={({ pressed }) => [
+                gameStyles.toolbarButton,
+                won && gameStyles.buttonPrimary,
+                nextDisabled && gameStyles.buttonDisabled,
+                pressed && !nextDisabled && gameStyles.buttonPressed,
+              ]}
+            >
+              <Text style={[gameStyles.toolbarButtonText, won && !nextDisabled && gameStyles.buttonPrimaryText]}>
+                {levelNumber >= maxLevel && won ? t('pathLink.allClear') : t('game.nextLevel')}
               </Text>
             </Pressable>
           </View>
-        ) : null}
 
-        <View style={gameStyles.controlsToolbar}>
-          <Pressable
-            onPress={onReset}
-            accessibilityRole="button"
-            accessibilityLabel={t('controls.reset')}
-            style={({ pressed }) => [gameStyles.toolbarButton, pressed && gameStyles.buttonPressed]}
-          >
-            <Text style={gameStyles.toolbarButtonText}>{t('controls.reset')}</Text>
-          </Pressable>
-          <Pressable
-            onPress={onNextLevel}
-            disabled={nextDisabled}
-            accessibilityRole="button"
-            accessibilityLabel={won ? t('game.nextLevel') : t('game.nextLevel')}
-            style={({ pressed }) => [
-              gameStyles.toolbarButton,
-              won && gameStyles.buttonPrimary,
-              nextDisabled && gameStyles.buttonDisabled,
-              pressed && !nextDisabled && gameStyles.buttonPressed,
-            ]}
-          >
-            <Text style={[gameStyles.toolbarButtonText, won && !nextDisabled && gameStyles.buttonPrimaryText]}>
-              {levelNumber >= maxLevel && won ? t('pathLink.allClear') : t('game.nextLevel')}
-            </Text>
-          </Pressable>
+          <MainMenuLink onPress={onBackToIntro} />
         </View>
-
-        <MainMenuLink onPress={onBackToIntro} />
       </View>
     </SafeAreaView>
   );

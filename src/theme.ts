@@ -242,9 +242,25 @@ export const gameStyles = StyleSheet.create({
     borderColor: colors.cellGoal,
     backgroundColor: '#1E3A8A',
   },
+  pathLinkBoardWrapper: {
+    marginTop: 12,
+    marginBottom: 4,
+    width: '100%',
+    alignItems: 'center',
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
+    justifyContent: 'center',
+  },
+  pathLinkBottomChrome: {
+    width: '100%',
+    marginTop: 14,
+    gap: 8,
+    flexShrink: 0,
+  },
   pathLinkDemoBar: {
     width: '100%',
-    marginTop: 6,
+    marginTop: 0,
     flexShrink: 0,
   },
   pathLinkDemoButton: {
