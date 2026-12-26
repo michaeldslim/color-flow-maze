@@ -42,6 +42,20 @@ A sliding-puzzle mobile game built with React Native and Expo. Navigate a player
 
 ---
 
+## Path Link levels (JSON bank)
+
+Challenge stages (level 3+) ship as pre-generated layouts in [`assets/pathLink/levelBank.json`](assets/pathLink/levelBank.json). The app picks a variant from that bank using the run’s layout seed — **no maze generation on the device** at play time.
+
+To regenerate the bank after changing generators in `pathLinkGeneration.ts`:
+
+```bash
+npm run path-link:generate-bank
+```
+
+Commit the updated `levelBank.json` with your changes (generation takes several minutes locally).
+
+---
+
 ## Tech Stack
 
 | | |
