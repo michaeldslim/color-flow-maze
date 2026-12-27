@@ -24,11 +24,12 @@ import Board from './src/components/Board';
 import HUD from './src/components/HUD';
 import Controls from './src/components/Controls';
 import RoundCompleteModal from './src/components/RoundCompleteModal';
+import PathLinkCompleteModal from './src/components/PathLinkCompleteModal';
 import { useSoundEnabled, useMoveLimitEnabled, useGameMode, usePathLinkWatchDemoEnabled } from './src/settings';
 import usePathLinkGame from './src/usePathLinkGame';
 import { gameStyles } from './src/theme';
 import { type TDirection, type TGameStatus } from './gameLogic';
-import { LEVEL_CLEAR_ADVANCE_MS } from './src/constants';
+import { FIREWORKS_DURATION_MS, LEVEL_CLEAR_ADVANCE_MS } from './src/constants';
 
 function AppContent() {
   const { t } = useTranslation();
@@ -99,8 +100,11 @@ function AppContent() {
   const [introOverlay, setIntroOverlay] = useState<'settings' | null>(null);
 
   const [showFireworks, setShowFireworks] = useState<boolean>(false);
+  const [pathLinkShowFireworks, setPathLinkShowFireworks] = useState<boolean>(false);
   const [showResetHintInline, setShowResetHintInline] = useState<boolean>(false);
   const prevGameCompletedRef = useRef<boolean>(false);
+  const prevPathLinkRunCompletedRef = useRef<boolean>(false);
+  const pathLinkCelebrationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastStatusRef = useRef<TGameStatus>('playing');
 
   const winPlayer = useAudioPlayer(require('./assets/sounds/win.mp3'));
@@ -252,10 +256,54 @@ function AppContent() {
   useEffect(() => {
     if (gameCompleted && !prevGameCompletedRef.current) {
       setShowFireworks(true);
-      setTimeout(() => setShowFireworks(false), 4500);
+      setTimeout(() => setShowFireworks(false), FIREWORKS_DURATION_MS);
     }
     prevGameCompletedRef.current = gameCompleted;
   }, [gameCompleted]);
+
+  const clearPathLinkCelebrationTimeout = useCallback(() => {
+    if (pathLinkCelebrationTimeoutRef.current !== null) {
+      clearTimeout(pathLinkCelebrationTimeoutRef.current);
+      pathLinkCelebrationTimeoutRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => clearPathLinkCelebrationTimeout();
+  }, [clearPathLinkCelebrationTimeout]);
+
+  useEffect(() => {
+    if (gameMode !== 'pathLink') {
+      prevPathLinkRunCompletedRef.current = false;
+      return;
+    }
+    if (pathLink.runCompleted && !prevPathLinkRunCompletedRef.current) {
+      setPathLinkShowFireworks(true);
+      clearPathLinkCelebrationTimeout();
+      if (soundEnabled) {
+        setTimeout(() => {
+          congratsPlayer.seekTo(0);
+          congratsPlayer.play();
+        }, 350);
+      }
+      pathLinkCelebrationTimeoutRef.current = setTimeout(() => {
+        pathLinkCelebrationTimeoutRef.current = null;
+        setPathLinkShowFireworks(false);
+        pathLink.completeRunCelebration();
+      }, FIREWORKS_DURATION_MS);
+    }
+    if (!pathLink.runCompleted) {
+      setPathLinkShowFireworks(false);
+    }
+    prevPathLinkRunCompletedRef.current = pathLink.runCompleted;
+  }, [
+    gameMode,
+    pathLink.runCompleted,
+    pathLink.completeRunCelebration,
+    soundEnabled,
+    congratsPlayer,
+    clearPathLinkCelebrationTimeout,
+  ]);
 
   useEffect(() => {
     if (gameMode === 'pathLink') return;
@@ -352,10 +400,28 @@ function AppContent() {
     [pathLink, soundEnabled, winPlayer],
   );
 
+  const handlePathLinkPlayAgain = useCallback(() => {
+    clearPathLinkCelebrationTimeout();
+    setPathLinkShowFireworks(false);
+    pathLink.dismissRunCompleted();
+    pathLink.startNewGame();
+  }, [clearPathLinkCelebrationTimeout, pathLink]);
+
+  const handlePathLinkCompleteMenu = useCallback(() => {
+    clearPathLinkCelebrationTimeout();
+    setPathLinkShowFireworks(false);
+    pathLink.completeRunCelebration();
+  }, [clearPathLinkCelebrationTimeout, pathLink]);
+
   const openMainMenu = useCallback(() => {
-    if (gameMode === 'pathLink') pathLink.backToIntro();
-    else backToIntro();
-  }, [gameMode, pathLink, backToIntro]);
+    if (gameMode === 'pathLink') {
+      clearPathLinkCelebrationTimeout();
+      setPathLinkShowFireworks(false);
+      pathLink.backToIntro();
+      return;
+    }
+    backToIntro();
+  }, [gameMode, pathLink, backToIntro, clearPathLinkCelebrationTimeout]);
 
   const introHasResume = gameMode === 'pathLink' ? pathLink.hasResumeProgress : hasResumeProgress;
   const introLevelNumber = gameMode === 'pathLink' ? pathLink.levelNumber : levelNumber;
@@ -414,31 +480,42 @@ function AppContent() {
   }
 
   if (gameMode === 'pathLink') {
+    const pathLinkCelebrationActive =
+      pathLink.runCompleted && pathLink.screen === 'game' && !pathLink.demoActive;
     return (
-      <PathLinkGame
-        appliedTopPadding={appliedTopPadding}
-        bottomInset={gameBottomInset}
-        boardSize={boardSize}
-        level={pathLink.level}
-        levelNumber={pathLink.levelNumber}
-        maxLevel={pathLink.maxLevel}
-        path={pathLink.path}
-        status={pathLink.status}
-        demoActive={pathLink.demoActive}
-        showWatchDemo={pathLink.showWatchDemo}
-        demoProgress={pathLink.demoProgress}
-        demoUpcoming={pathLink.demoUpcoming}
-        demoUpcomingOrder={pathLink.demoUpcomingOrder}
-        demoEnded={pathLink.demoEnded}
-        demoIsFullClear={pathLink.demoIsFullClear}
-        levelResolving={pathLink.isLevelResolving}
-        onBackToIntro={openMainMenu}
-        onReset={pathLink.resetLevel}
-        onNextLevel={pathLink.nextLevel}
-        onExtend={handlePathLinkExtend}
-        onStartDemo={pathLink.startDemo}
-        onStopDemo={pathLink.stopDemo}
-      />
+      <View style={gameStyles.gamePlayContainer}>
+        <PathLinkGame
+          appliedTopPadding={appliedTopPadding}
+          bottomInset={gameBottomInset}
+          boardSize={boardSize}
+          level={pathLink.level}
+          levelNumber={pathLink.levelNumber}
+          maxLevel={pathLink.maxLevel}
+          path={pathLink.path}
+          status={pathLink.status}
+          demoActive={pathLink.demoActive}
+          showWatchDemo={pathLink.showWatchDemo}
+          demoProgress={pathLink.demoProgress}
+          demoUpcoming={pathLink.demoUpcoming}
+          demoUpcomingOrder={pathLink.demoUpcomingOrder}
+          demoEnded={pathLink.demoEnded}
+          demoIsFullClear={pathLink.demoIsFullClear}
+          levelResolving={pathLink.isLevelResolving}
+          onBackToIntro={openMainMenu}
+          onReset={pathLink.resetLevel}
+          onNextLevel={pathLink.nextLevel}
+          onExtend={handlePathLinkExtend}
+          onStartDemo={pathLink.startDemo}
+          onStopDemo={pathLink.stopDemo}
+        />
+        <Fireworks visible={pathLinkShowFireworks} />
+        <PathLinkCompleteModal
+          visible={pathLinkCelebrationActive}
+          maxLevel={pathLink.maxLevel}
+          onPlayAgain={handlePathLinkPlayAgain}
+          onBackToIntro={handlePathLinkCompleteMenu}
+        />
+      </View>
     );
   }
 
