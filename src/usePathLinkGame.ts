@@ -174,7 +174,8 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
         setLevelNumber(levelNumberLoaded);
         setPath(pathLoaded);
         setStatus(statusLoaded);
-        if (saved.screen === 'game' || saved.screen === 'intro') setScreen(saved.screen);
+        // Cold start always opens intro; progress above powers “Continue”.
+        setScreen('intro');
         setUseRandomLayouts(true);
         setLevelSeeds(seeds);
         setHasResumeProgress(
