@@ -12,6 +12,8 @@ export const LEVEL_TIME_SECONDS = 60;
 export const TIMER_ENABLED = true;
 /** Delay after stage clear before auto-advancing to the next level (maze + path link). */
 export const LEVEL_CLEAR_ADVANCE_MS = 1500;
+/** Celebration fireworks duration before Path Link returns to intro. */
+export const FIREWORKS_DURATION_MS = 4500;
 
 // Export other app-level constants here as needed in future
 
