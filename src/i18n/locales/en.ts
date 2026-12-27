@@ -75,6 +75,13 @@ const en = {
     },
     demoCompleteFull: 'Demo done — follow the same path to clear',
     demoCompletePartial: 'Demo done — numbers only. You still need every green tile yourself',
+    complete: {
+      title: 'Path Link complete!',
+      subtitle: 'You finished all {{max}} stages.',
+      levelsCleared: 'Stages cleared: {{count}}',
+      playAgain: 'Play again',
+      mainMenu: 'Main menu',
+    },
     instructions: [
       '- Start on circle 1 and drag across the grid',
       '- Visit 2, 3, 4… in order when you pass numbered tiles',

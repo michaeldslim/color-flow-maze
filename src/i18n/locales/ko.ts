@@ -75,6 +75,13 @@ const ko = {
     },
     demoCompleteFull: '데모 끝 — 이대로 따라 하면 클리어돼요',
     demoCompletePartial: '데모 끝 — 번호 순서만 예시예요. 초록 칸은 직접 채워야 해요',
+    complete: {
+      title: '패스 링크 클리어!',
+      subtitle: '{{max}}개 스테이지를 모두 완료했습니다.',
+      levelsCleared: '클리어한 스테이지: {{count}}',
+      playAgain: '다시 하기',
+      mainMenu: '메인 메뉴',
+    },
     instructions: [
       '- 원 안의 1번에서 시작해 드래그하세요',
       '- 번호 칸은 순서대로 밟아야 합니다',
