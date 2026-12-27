@@ -85,6 +85,20 @@ async function saveSaved(data: TSavedPathLink): Promise<void> {
   }
 }
 
+function isPathLinkRunFullyCleared(levelNumber: number, status: 'playing' | 'won'): boolean {
+  return levelNumber >= PATH_LINK_LEVEL_COUNT && status === 'won';
+}
+
+function pathLinkCanResume(
+  levelNumber: number,
+  status: 'playing' | 'won',
+  pathLength: number,
+  savedScreen: TPathLinkScreen | undefined,
+): boolean {
+  if (isPathLinkRunFullyCleared(levelNumber, status)) return false;
+  return savedScreen === 'game' || pathLength > 0 || levelNumber > 1;
+}
+
 export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const [screen, setScreen] = useState<TPathLinkScreen>('intro');
   const [levelNumber, setLevelNumber] = useState(1);
@@ -180,7 +194,12 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
         setUseRandomLayouts(true);
         setLevelSeeds(seeds);
         setHasResumeProgress(
-          saved.screen === 'game' || pathLoaded.length > 0 || levelNumberLoaded > 1,
+          pathLinkCanResume(
+            levelNumberLoaded,
+            statusLoaded,
+            pathLoaded.length,
+            saved.screen,
+          ),
         );
       }
       setIsLoaded(true);
@@ -308,7 +327,10 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
       });
       if (didWin) {
         setStatus('won');
-        if (levelNumber >= PATH_LINK_LEVEL_COUNT) setRunCompleted(true);
+        if (levelNumber >= PATH_LINK_LEVEL_COUNT) {
+          setRunCompleted(true);
+          setHasResumeProgress(false);
+        }
       }
       return outcome;
     },
@@ -363,6 +385,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const completeRunCelebration = useCallback(() => {
     setRunCompleted(false);
     setDemoActive(false);
+    setHasResumeProgress(false);
     setScreen('intro');
   }, []);
 
@@ -370,7 +393,10 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     setDemoActive(false);
     setRunCompleted(false);
     setScreen('intro');
-  }, []);
+    if (isPathLinkRunFullyCleared(levelNumber, status)) {
+      setHasResumeProgress(false);
+    }
+  }, [levelNumber, status]);
 
   const demoUpcoming =
     demoActive && demoRoute && path.length < demoRoute.length ? demoRoute[path.length] : null;
