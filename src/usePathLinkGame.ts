@@ -97,6 +97,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
   const [levelSeeds, setLevelSeeds] = useState<number[]>(() => expandRunLayoutSeeds(freshRunSeed()));
   const [useRandomLayouts, setUseRandomLayouts] = useState(true);
   const [demoSolution, setDemoSolution] = useState<TGridPos[] | null>(null);
+  const [runCompleted, setRunCompleted] = useState(false);
   const levelAdvanceLockRef = useRef(false);
   const demoPlaybackLevelRef = useRef(0);
 
@@ -305,10 +306,13 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
         if (attempt.ok && attempt.won) didWin = true;
         return attempt.ok ? attempt.path : currentPath;
       });
-      if (didWin) setStatus('won');
+      if (didWin) {
+        setStatus('won');
+        if (levelNumber >= PATH_LINK_LEVEL_COUNT) setRunCompleted(true);
+      }
       return outcome;
     },
-    [demoActive, level, status],
+    [demoActive, level, levelNumber, status],
   );
 
   const nextLevel = useCallback(() => {
@@ -347,12 +351,24 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     setLevelNumber(1);
     setPath([]);
     setStatus('playing');
+    setRunCompleted(false);
     setScreen('game');
     setHasResumeProgress(true);
   }, []);
 
+  const dismissRunCompleted = useCallback(() => {
+    setRunCompleted(false);
+  }, []);
+
+  const completeRunCelebration = useCallback(() => {
+    setRunCompleted(false);
+    setDemoActive(false);
+    setScreen('intro');
+  }, []);
+
   const backToIntro = useCallback(() => {
     setDemoActive(false);
+    setRunCompleted(false);
     setScreen('intro');
   }, []);
 
@@ -367,6 +383,7 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     level,
     path,
     status,
+    runCompleted,
     maxLevel: PATH_LINK_LEVEL_COUNT,
     hasResumeProgress,
     isLoaded,
@@ -376,6 +393,8 @@ export function usePathLinkGame(demoVisibility?: TPathLinkDemoVisibility) {
     nextLevel,
     continueGame,
     startNewGame,
+    dismissRunCompleted,
+    completeRunCelebration,
     backToIntro,
     demoActive,
     canWatchDemo,
